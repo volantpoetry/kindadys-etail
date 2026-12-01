@@ -1,0 +1,553 @@
+// ============================================================
+// KINDADY'S E-TAIL — shared runtime (Firebase init, auth, cart,
+// toasts, Paystack config + currency helpers)
+// ============================================================
+
+const KINDADY_STORE_ID = 'nkTkXPtioyPeZcm3sGKUOSUOMEp1';
+
+const firebaseConfig = {
+    apiKey: "AIzaSyC4DHI8aBVY4JjTvJ-r-TGIDPsewtEWxzU",
+    authDomain: "silent-depth.firebaseapp.com",
+    projectId: "silent-depth",
+    storageBucket: "silent-depth.appspot.com"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const auth = firebase.auth();
+
+// ===== CLOUDINARY (uploads — same CDN as the rest of the platform) =====
+// Plaza store logo/banner + product photos use the 'volant_mall' unsigned
+// preset. 'profile_pics' is used ONLY by user profile/avatar uploads.
+const CLOUDINARY_CONFIG = {
+    cloudName: 'dzoq4pgjn',
+    uploadPreset: 'volant_mall',
+    folder: 'volant-mall'
+};
+
+async function uploadToCloudinary(file) {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset);
+    if (CLOUDINARY_CONFIG.folder) fd.append('folder', CLOUDINARY_CONFIG.folder);
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`, {
+        method: 'POST',
+        body: fd
+    });
+    if (!res.ok) {
+        throw new Error('Upload failed (' + res.status + ')');
+    }
+    const data = await res.json();
+    if (!data.secure_url) {
+        throw new Error((data.error && data.error.message) || 'Upload failed');
+    }
+    return data.secure_url;
+}
+
+// ===== PAYSTACK =====
+const PAYSTACK_API_BASE = '/api';
+const PAYSTACK_PUBLIC_KEY_FALLBACK = 'pk_test_bba6e3bfb9fefff1b6c49aceb34344c8f92b9499';
+let PAYSTACK_PUBLIC_KEY = '';
+
+function isDevMode() {
+    return location.protocol === 'file:' ||
+        location.hostname === 'localhost' ||
+        location.hostname === '127.0.0.1';
+}
+
+// ===== STORE MANAGER ENTRY =====
+// Only Kindady's own account can open the seller workbench.
+function goSell(event) {
+    if (event) event.preventDefault();
+    if (!currentUser) { requireAuth('/'); return false; }
+    location.href = currentUser.uid === KINDADY_STORE_ID ? 'manage.html' : '/';
+    return false;
+}
+
+async function loadPaystackConfig() {
+    if (!PAYSTACK_PUBLIC_KEY) PAYSTACK_PUBLIC_KEY = PAYSTACK_PUBLIC_KEY_FALLBACK;
+    try {
+        const res = await fetch(PAYSTACK_API_BASE + '/plaza-paystack-config');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.publicKey) PAYSTACK_PUBLIC_KEY = data.publicKey;
+    } catch (_) {}
+}
+
+// ===== AUTH =====
+let currentUser = null;
+let userData = null;
+
+async function approveKindadyPendingProducts() {
+    try {
+        const snap = await db.collection('mall-products')
+            .where('ownerId', '==', KINDADY_STORE_ID)
+            .get();
+        const pending = snap.docs.filter(doc => (doc.data() || {}).status === 'pending');
+        await Promise.all(pending.map(doc => {
+            const product = doc.data() || {};
+            return doc.ref.update({
+                status: Number(product.stock) > 0 ? 'active' : 'stockout',
+                approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }));
+    } catch (e) {
+        console.warn('Could not auto-approve pending products:', e);
+    }
+}
+
+auth.onAuthStateChanged(async (user) => {
+    currentUser = user;
+    if (user) {
+        try {
+            const snap = await db.collection('users').doc(user.uid).get();
+            userData = snap.exists ? snap.data() : null;
+        } catch (e) {
+            console.warn('Error loading user doc:', e);
+            userData = null;
+        }
+        if (user.uid === KINDADY_STORE_ID) approveKindadyPendingProducts();
+    } else {
+        userData = null;
+    }
+    renderAvatar();
+    updateMobileNavAuth();
+    if (typeof onAppAuthChange === 'function') onAppAuthChange(user);
+});
+
+function renderAvatar() {
+    const el = document.getElementById('userBtn');
+    const menu = document.getElementById('accountMenu');
+    if (!currentUser) {
+        if (el) {
+            el.style.background = 'var(--primary-soft)';
+            el.innerHTML = '<i class="fas fa-user" style="font-size:0.95rem;color:var(--primary);"></i>';
+            el.title = 'Sign in';
+        }
+        if (menu) menu.innerHTML = '';
+        return;
+    }
+    const photoURL = (userData && (userData.cachedAvatarURL || userData.photoURL)) || currentUser.photoURL || null;
+    if (el) {
+        const displayName = (userData && (userData.username || userData.displayName)) || currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : '') || 'User';
+        el.title = currentUser.email || 'Account';
+        if (photoURL) {
+            el.style.background = '';
+            el.innerHTML = `<img src="${escapeHtml(photoURL)}" alt="" style="width:100%;height:100%;object-fit:cover;" onerror="avatarImgError(this)">`;
+        } else {
+            el.innerHTML = `<span style="color:white;font-size:0.75rem;font-weight:700;line-height:1;">${getInitials(displayName)}</span>`;
+            el.style.background = colorFromName(displayName);
+        }
+    }
+    if (!menu) return;
+    const displayName = (userData && (userData.username || userData.displayName)) || currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : '') || 'User';
+    const email = currentUser.email || '';
+    menu.innerHTML = `
+        <div class="acct-head">
+            <div class="acct-pic">${photoURL ? `<img src="${escapeHtml(photoURL)}" alt="" onerror="avatarImgError(this)">` : `<span>${escapeHtml(getInitials(displayName))}</span>`}</div>
+            <div class="acct-id">
+                <div class="acct-name">${escapeHtml(displayName)}</div>
+                ${email ? `<div class="acct-email">${escapeHtml(email)}</div>` : ''}
+            </div>
+        </div>
+        <hr>
+        <button class="acct-item" onclick="toggleAccountMenu(); signOutUser();"><i class="fas fa-sign-out-alt"></i> Sign out</button>
+        <small class="acct-foot">Signed in on Kindady's e-tail</small>`;
+}
+
+function avatarImgError(img) {
+    const el = (img && (img.closest('#userBtn') || img.closest('.acct-pic'))) || null;
+    if (!el) return;
+    if (!currentUser) {
+        renderAvatar();
+        return;
+    }
+    const name = (userData && (userData.username || userData.displayName)) || currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : '') || 'U';
+    el.innerHTML = `<span style="color:white;font-size:0.75rem;font-weight:700;line-height:1;">${getInitials(name)}</span>`;
+    el.style.background = colorFromName(name);
+}
+
+let accountMenuWasOpen = false;
+
+function toggleAccountMenu(forceClose) {
+    if (!currentUser) { requireAuth(); return; }
+    const menu = document.getElementById('accountMenu');
+    if (!menu) return;
+    if (forceClose || menu.classList.contains('open')) menu.classList.remove('open');
+    else menu.classList.add('open');
+}
+
+function accountClick() {
+    if (currentUser) toggleAccountMenu();
+    else requireAuth();
+}
+
+document.addEventListener('click', function (e) {
+    if (e.target.closest('#userBtnWrap')) return;
+    const menu = document.getElementById('accountMenu');
+    if (menu && menu.classList.contains('open')) menu.classList.remove('open');
+});
+
+// ===== MOBILE NAV (burger menu) =====
+function initMobileNav() {
+    const toggle = document.getElementById('menuToggle');
+    const links = document.getElementById('navLinks');
+    if (!toggle || !links) return;
+    toggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const open = links.classList.toggle('open');
+        toggle.innerHTML = open ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+    });
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('#navLinks') || e.target.closest('#menuToggle')) return;
+        if (links.classList.contains('open')) {
+            links.classList.remove('open');
+            toggle.innerHTML = '<i class="fas fa-bars"></i>';
+        }
+    });
+    const signOutLink = document.getElementById('mobileSignOutBtn');
+    if (signOutLink) signOutLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        links.classList.remove('open');
+        toggle.innerHTML = '<i class="fas fa-bars"></i>';
+        signOutUser();
+    });
+}
+
+function updateMobileNavAuth() {
+    const signInLink = document.getElementById('mobileSignInBtn');
+    const signOutLink = document.getElementById('mobileSignOutBtn');
+    if (signInLink) {
+        signInLink.style.display = currentUser ? 'none' : '';
+        if (!currentUser) {
+            signInLink.href = 'login.html?platform=mall&redirect=' + encodeURIComponent(location.pathname.split('/').pop() || 'index.html');
+        }
+    }
+    if (signOutLink) signOutLink.style.display = currentUser ? '' : 'none';
+    const sellLink = document.querySelector('.nav-selllink');
+    const myStoreLink = document.querySelector('.nav-mystore');
+    const isKindady = !!(currentUser && currentUser.uid === KINDADY_STORE_ID);
+    if (sellLink) sellLink.style.display = 'none';
+    if (myStoreLink) {
+        myStoreLink.style.display = isKindady ? '' : 'none';
+        myStoreLink.href = 'manage.html';
+    }
+}
+
+initMobileNav();
+
+function requireAuth(redirect) {
+    const target = redirect || (location.pathname === '/' ? '/' : location.pathname.split('/').pop() || '/');
+    window.location.href = 'login.html?platform=mall&redirect=' + encodeURIComponent(target);
+}
+
+function signOutUser() {
+    if (auth && auth.signOut) {
+        auth.signOut().then(() => {
+            showToast('Signed out.', 'info');
+            renderAvatar();
+        }).catch(e => console.error(e));
+    }
+}
+
+// ===== TOAST =====
+let toastTimeout = null;
+function showToast(message, type = 'info') {
+    const toast = document.getElementById('toast');
+    if (!toast) {
+        alert(message);
+        return;
+    }
+    toast.textContent = message;
+    toast.style.background = type === 'error' ? '#b76e4b' : (type === 'success' ? '#28a745' : '#4b2aad');
+    toast.classList.add('active');
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.classList.remove('active'), 4000);
+}
+
+// ===== CART (shared across pages) =====
+const PLAZA_CART_KEY = 'volant_mall_cart';
+const PLAZA_CART_COUNT_KEY = 'volant_mall_cart_count';
+
+function getCartItems() {
+    try { return JSON.parse(localStorage.getItem(PLAZA_CART_KEY)) || []; } catch (e) { return []; }
+}
+function saveCartItems(items) {
+    localStorage.setItem(PLAZA_CART_KEY, JSON.stringify(items));
+    localStorage.setItem(PLAZA_CART_COUNT_KEY, String(items.reduce((s, it) => s + (it.qty || 1), 0)));
+    updateCartBadge();
+}
+function getCartCount() {
+    try { return parseInt(localStorage.getItem(PLAZA_CART_COUNT_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+}
+function updateCartBadge() {
+    const b = document.getElementById('cartCount');
+    if (b) b.textContent = getCartCount();
+}
+function addToCart(product, qty, fulfillment) {
+    const items = getCartItems();
+    const existing = items.find(it => it.id === product.id && it.fulfillment === fulfillment);
+    if (existing) {
+        existing.qty = Math.min((existing.qty || 1) + qty, (product.stock || 99));
+    } else {
+        items.push({
+            id: product.id,
+            title: product.title,
+            price: Number(product.price) || 0,
+            currency: product.currency || 'GHS',
+            qty: qty,
+            sellerId: product.ownerId,
+            sellerName: product.storeName || 'Store',
+            sellerSub: product.subaccountCode || '',
+            cat: product.category || 'other',
+            image: (product.images && product.images[0]) || '',
+            fulfillment: fulfillment,
+            pickupLocation: product.pickupLocation || '',
+            deliveryFee: product.delivery ? (Number(product.deliveryFee) || 0) : 0,
+            allowsPickup: !!product.pickup,
+            allowsDelivery: !!product.delivery
+        });
+    }
+    saveCartItems(items);
+}
+function changeCartQty(id, delta) {
+    const items = getCartItems();
+    const it = items.find(x => x.id === id);
+    if (!it) return;
+    it.qty = Math.max(1, Math.min(it.qty + delta, 50));
+    saveCartItems(items);
+    renderCart && renderCart();
+}
+function removeCartItem(id) {
+    saveCartItems(getCartItems().filter(x => x.id !== id));
+    renderCart && renderCart();
+    if (typeof syncCartButtons === 'function') syncCartButtons();
+}
+
+// ===== HELPERS =====
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function formatGHS(n) {
+    const v = Number(n) || 0;
+    return 'GHS ' + v.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function getInitials(name) {
+    if (!name || name === 'Anonymous') return '?';
+    const parts = name.trim().split(' ');
+    if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+function colorFromName(name) {
+    if (!name) return '#4b2aad';
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const hue = Math.abs(hash) % 360;
+    return `hsl(${hue}, 65%, 50%)`;
+}
+const PLAZA_CATEGORIES = [
+    { key: 'beauty', label: 'Beauty & Hair' },
+    { key: 'fashion', label: 'Fashion (Clothes & Shoes)' },
+    { key: 'electronics', label: 'Electronics & Gadgets' },
+    { key: 'home', label: 'Home & Kitchen' },
+    { key: 'food', label: 'Food & Drinks' },
+    { key: 'accessories', label: 'Accessories' },
+    { key: 'health', label: 'Health' },
+    { key: 'digital', label: 'Digital Products' },
+    { key: 'books', label: 'Books & Stationery' },
+    { key: 'baby', label: 'Baby & Kids' },
+    { key: 'sports', label: 'Sports & Fitness' },
+    { key: 'pets', label: 'Pets & Supplies' },
+    { key: 'services', label: 'Services' },
+    { key: 'groceries', label: 'Groceries' },
+    { key: 'other', label: 'Other' }
+];
+
+// ===== WISHLIST =====
+const PLAZA_WISHLIST_KEY = 'volant_mall_wishlist';
+function getWishlist() {
+    try { return JSON.parse(localStorage.getItem(PLAZA_WISHLIST_KEY)) || []; } catch (e) { return []; }
+}
+function saveWishlist(list) {
+    localStorage.setItem(PLAZA_WISHLIST_KEY, JSON.stringify(list));
+}
+function toggleWish(id) {
+    const list = getWishlist();
+    const on = list.includes(id);
+    if (on) saveWishlist(list.filter(x => x !== id));
+    else saveWishlist([...list, id]);
+    refreshWishButtons();
+    return !on;
+}
+function isWished(id) {
+    return getWishlist().includes(id);
+}
+function refreshWishButtons() {
+    document.querySelectorAll('.wish-btn').forEach(btn => {
+        const id = btn.getAttribute('data-wish-id');
+        if (!id) return;
+        const on = isWished(id);
+        btn.classList.toggle('on', on);
+        btn.title = on ? 'Remove from wishlist' : 'Save to wishlist';
+    });
+}
+
+// ===== PWA INSTALL PROMPT =====
+const INSTALL_PROMPT_KEY = 'kindady_install_prompt_seen_at';
+const INSTALL_PROMPT_INTERVAL = 12 * 60 * 60 * 1000;
+let deferredInstallPrompt = null;
+
+function isAppInstalled() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function canOfferInstall() {
+    try {
+        const seen = Number(localStorage.getItem(INSTALL_PROMPT_KEY) || 0);
+        return !seen || (Date.now() - seen) >= INSTALL_PROMPT_INTERVAL;
+    } catch (e) {
+        return true;
+    }
+}
+
+function markInstallPromptSeen() {
+    try { localStorage.setItem(INSTALL_PROMPT_KEY, String(Date.now())); } catch (e) {}
+}
+
+function hideInstallPrompt() {
+    const el = document.getElementById('installPrompt');
+    if (el) el.classList.remove('show');
+}
+
+function showInstallPrompt() {
+    if (!deferredInstallPrompt || isAppInstalled() || !canOfferInstall()) return;
+    let el = document.getElementById('installPrompt');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'installPrompt';
+        el.className = 'install-prompt';
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-live', 'polite');
+        el.innerHTML = `
+            <img src="icons/kindady-icon.png" alt="" class="install-prompt-icon">
+            <div class="install-prompt-copy">
+                <strong>Install Kindady's e-tail</strong>
+                <span>Shop faster from your home screen.</span>
+            </div>
+            <button type="button" class="install-prompt-btn" id="installNow">Install</button>
+            <button type="button" class="install-prompt-close" id="installLater" aria-label="Not now">&times;</button>
+        `;
+        document.body.appendChild(el);
+        el.querySelector('#installNow').addEventListener('click', async () => {
+            const promptEvent = deferredInstallPrompt;
+            hideInstallPrompt();
+            markInstallPromptSeen();
+            if (!promptEvent) return;
+            promptEvent.prompt();
+            try { await promptEvent.userChoice; } catch (e) {}
+            deferredInstallPrompt = null;
+        });
+        el.querySelector('#installLater').addEventListener('click', () => {
+            markInstallPromptSeen();
+            hideInstallPrompt();
+        });
+    }
+    requestAnimationFrame(() => el.classList.add('show'));
+    markInstallPromptSeen();
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', showInstallPrompt, { once: true });
+    } else {
+        showInstallPrompt();
+    }
+});
+
+window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    markInstallPromptSeen();
+    hideInstallPrompt();
+});
+
+// ===== SERVICE WORKER (offline shell) =====
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW registration failed:', e));
+    });
+}
+
+// ===== TOPBAR SEARCH =====
+function initTopbarSearch() {
+    const form = document.getElementById('topbarSearch');
+    const toggle = document.getElementById('searchToggleBtn');
+    const close = document.getElementById('searchCloseBtn');
+    const input = document.getElementById('searchInput');
+    if (!form) return;
+    if (toggle) toggle.addEventListener('click', () => {
+        form.classList.add('open');
+        if (input) input.focus();
+    });
+    if (close) close.addEventListener('click', () => {
+        form.classList.remove('open');
+        if (input) input.blur();
+    });
+    document.addEventListener('click', (e) => {
+        if (window.innerWidth > 720 || !form.classList.contains('open')) return;
+        if (form.contains(e.target) || (toggle && toggle.contains(e.target))) return;
+        form.classList.remove('open');
+    });
+}
+
+// ===== STORE SOCIALS =====
+function normalizeStoreSocials(data) {
+    const items = [
+        ['website', data.website, 'fas fa-globe', 'Website'],
+        ['instagram', data.instagram, 'fab fa-instagram', 'Instagram'],
+        ['facebook', data.facebook, 'fab fa-facebook-f', 'Facebook'],
+        ['tiktok', data.tiktok, 'fab fa-tiktok', 'TikTok'],
+        ['x', data.x || data.twitter, 'fab fa-x-twitter', 'X'],
+        ['whatsapp', data.whatsapp, 'fab fa-whatsapp', 'WhatsApp']
+    ];
+    return items.filter(([, url]) => /^https?:\/\//i.test(String(url || '').trim()));
+}
+function renderFootSocials(data) {
+    document.querySelectorAll('#footSocials').forEach(el => {
+        const links = normalizeStoreSocials(data || {});
+        el.innerHTML = links.map(([, url, icon, label]) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}"><i class="${icon}"></i></a>`).join('');
+        el.style.display = links.length ? 'flex' : 'none';
+    });
+}
+async function loadStoreSocials() {
+    const els = document.querySelectorAll('#footSocials');
+    if (!els.length) return;
+    try {
+        const cached = JSON.parse(localStorage.getItem('kindady_store_socials') || 'null');
+        if (cached && cached.data) renderFootSocials(cached.data);
+    } catch (e) {}
+    try {
+        if (typeof db === 'undefined' || !db) return;
+        const snap = await db.collection('mall-sellers').doc(KINDADY_STORE_ID).get();
+        if (!snap.exists) return;
+        const data = snap.data() || {};
+        renderFootSocials(data);
+        localStorage.setItem('kindady_store_socials', JSON.stringify({ ts: Date.now(), data }));
+    } catch (e) {}
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+    updateCartBadge();
+    loadPaystackConfig();
+    renderAvatar();
+    initTopbarSearch();
+    loadStoreSocials();
+    const year = document.getElementById('copyright-year');
+    if (year) year.textContent = new Date().getFullYear();
+});

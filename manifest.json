@@ -1,0 +1,19 @@
+{
+    "name": "Kindady's e-tail",
+    "short_name": "Kindady's e-tail",
+    "description": "Shop beauty, fashion, accessories and everyday essentials handpicked by Kindady. Pay securely with Mobile Money or card in Ghana.",
+    "start_url":"./",
+    "scope":"./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#0e0a1f",
+    "theme_color": "#4b2aad",
+    "icons": [
+        {
+            "src":"icons/kindady-icon.png",
+            "sizes": "1254x1254",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}

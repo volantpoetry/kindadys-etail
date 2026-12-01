@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>About Us — Kindady's e-tail</title>
+    <meta name="description" content="Meet Miss Dora and learn the story behind Kindady's e-tail.">
+    <meta name="robots" content="index, follow">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="images/kindady-logo.png">
+    <link rel="apple-touch-icon" href="icons/kindady-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="vendor/firebase/firebase-app-compat.js"></script>
+    <script src="vendor/firebase/firebase-firestore-compat.js"></script>
+    <script src="vendor/firebase/firebase-auth-compat.js"></script>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Kindady's e-tail">
+    <meta property="og:title" content="About Us — Kindady's e-tail">
+    <meta property="og:description" content="Meet Miss Dora and learn the story behind Kindady's e-tail.">
+    <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/about.html">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/about.html">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="/">
+                <img src="images/kindady-logo.png" alt="Kindady's e-tail">
+            </a>
+            <div class="topbar-right">
+                <a class="btn btn-ghost btn-sm" href="/"><i class="fas fa-arrow-left"></i> Shop</a>
+                <div class="user-wrap" id="userBtnWrap">
+                    <button class="icon-btn" id="userBtn" title="Account" onclick="accountClick()"></button>
+                    <div class="account-menu" id="accountMenu"></div>
+                </div>
+                <button class="menu-toggle" id="menuToggle" aria-label="Menu"><i class="fas fa-bars"></i></button>
+                <nav class="nav-links" id="navLinks">
+                    <a href="/"><i class="fas fa-store"></i> Shop</a>
+                    <a href="about.html"><i class="fas fa-heart"></i> About Us</a>
+                    <a href="orders.html"><i class="fas fa-receipt"></i> My Orders</a>
+                    <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
+                    <a href="refund.html"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
+                    <a href="manage.html" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
+                    <a href="login.html?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                    <a href="#" class="nav-signout" id="mobileSignOutBtn" style="display:none;"><i class="fas fa-sign-out-alt"></i> Sign out</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="container" style="max-width:820px;">
+        <section class="section">
+            <div class="section-head" style="display:block;">
+                <p style="color:var(--primary);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.82rem;margin-bottom:.5rem;">Our Story</p>
+                <h2 style="margin-bottom:.4rem;">Hello, I'm Miss Dora</h2>
+                <p style="color:var(--ink-soft);">The personal touch behind Kindady's e-tail.</p>
+            </div>
+
+            <div class="form-card" style="margin-top:0.5rem;">
+                <p>Kindady's E-tail began as a passion project right here in Accra, born from my love for helping friends find pieces that truly fit their personalities. After years of being the go-to, I realized Ghana needed a more personal shopping experience.</p>
+                <p style="margin-top:1rem;">Every item in our collection is personally tested and selected. We focus on quality over quantity, choosing pieces that work for Ghanaian lifestyles - from our weather to our celebrations. I personally handle every order to ensure you get exactly what you love.</p>
+
+                <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem;">
+                    <a class="btn btn-primary" href="https://wa.me/233595736002" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Chat on WhatsApp</a>
+                    <a class="btn btn-outline" href="tel:+233595736002"><i class="fas fa-phone"></i> Call 0595736002</a>
+                    <a class="btn btn-ghost" href="mailto:kindadyetail@gmail.com"><i class="fas fa-envelope"></i> Email Us</a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <footer class="site-footer">
+        <div class="foot-inner">
+            <div class="foot-col foot-brand">
+                <div class="fb-logo">
+                    <img src="images/kindady-logo.png" alt="Kindady's e-tail">
+                    <span>Kindady's e-tail</span>
+                </div>
+                <p>Thoughtfully curated beauty, fashion, accessories and everyday essentials — delivered across Ghana or ready for pickup.</p>
+                <div class="foot-socials" id="footSocials"></div>
+            </div>
+            <div class="foot-col">
+                <h4>Customer Care</h4>
+                <a href="/">Shop</a>
+                <a href="about.html">About Us</a>
+                <a href="orders.html">My Orders</a>
+                <a href="refund.html">Refunds &amp; Returns</a>
+                <a href="terms.html">Terms</a>
+                <a href="privacy.html">Privacy</a>
+            </div>
+        </div>
+        <div class="foot-copy">© <span id="copyright-year">2026</span> Kindady's e-tail · Powered by <a href="https://volantapex.vercel.app" target="_blank" rel="noopener">Volant Apex Digital</a></div>
+    </footer>
+
+    <div id="toast"></div>
+    <script src="app.js"></script>
+</body>
+</html>

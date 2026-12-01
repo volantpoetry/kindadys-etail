@@ -1,0 +1,9 @@
+{
+  "name": "kindady-etail",
+  "version": "1.0.0",
+  "description": "Kindady's e-tail single-vendor storefront with Paystack Integration",
+  "main": "index.html",
+  "dependencies": {
+    "firebase-admin": "^11.11.1"
+  }
+}

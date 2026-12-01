@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Kindady's e-tail — Shop beauty, fashion & essentials in Ghana</title>
+    <meta name="description" content="Shop beauty, fashion, accessories and everyday essentials handpicked by Kindady. Pay securely with Mobile Money or card in Ghana.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Kindady's e-tail">
+    <meta property="og:title" content="Kindady's e-tail — Shop beauty, fashion & essentials in Ghana">
+    <meta property="og:description" content="Shop beauty, fashion, accessories and everyday essentials handpicked by Kindady. Pay securely with Mobile Money or card in Ghana.">
+    <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/">
+    <link rel="manifest" href="manifest.json">
+    <link rel="sitemap" type="application/xml" href="sitemap.xml">
+    <link rel="icon" type="image/png" href="images/kindady-logo.png">
+    <link rel="apple-touch-icon" href="icons/kindady-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="vendor/firebase/firebase-app-compat.js"></script>
+    <script src="vendor/firebase/firebase-firestore-compat.js"></script>
+    <script src="vendor/firebase/firebase-auth-compat.js"></script>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="/">
+                <img src="images/kindady-logo.png" alt="Kindady's e-tail">
+            </a>
+            <form class="topbar-search" id="topbarSearch" onsubmit="doSearch(event)">
+                <i class="fas fa-search topbar-search-icon"></i>
+                <input type="search" id="searchInput" placeholder="Search products..." oninput="applyFilters()" aria-label="Search products">
+                <button type="button" class="topbar-search-close" id="searchCloseBtn" aria-label="Close search"><i class="fas fa-times"></i></button>
+            </form>
+            <div class="topbar-right">
+                <button class="icon-btn topbar-search-toggle" id="searchToggleBtn" title="Search" aria-label="Search"><i class="fas fa-search"></i></button>
+                <a class="btn btn-ghost btn-sm topbar-orders-link" href="orders.html"><i class="fas fa-box-open"></i> My Orders</a>
+                <div class="user-wrap" id="userBtnWrap">
+                    <button class="icon-btn" id="userBtn" title="Sign in" onclick="accountClick()"></button>
+                    <div class="account-menu" id="accountMenu"></div>
+                </div>
+                <button class="btn-cart" id="cartOpenBtn" title="Cart" onclick="openCart()">
+                    <i class="fas fa-shopping-bag"></i><span class="cart-badge" id="cartCount">0</span>
+                </button>
+                <button class="menu-toggle" id="menuToggle" aria-label="Menu"><i class="fas fa-bars"></i></button>
+                <nav class="nav-links" id="navLinks">
+                    <a href="/"><i class="fas fa-store"></i> Shop</a>
+                    <a href="about.html"><i class="fas fa-heart"></i> About Us</a>
+                    <a href="orders.html"><i class="fas fa-receipt"></i> My Orders</a>
+                    <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
+                    <a href="refund.html"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
+                    <a href="manage.html" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
+                    <a href="login.html?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                    <a href="#" class="nav-signout" id="mobileSignOutBtn" style="display:none;"><i class="fas fa-sign-out-alt"></i> Sign out</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div id="storeBanner"><!--SSR_STORE_BANNER--></div>
+    <div id="welcomeStrip" style="display:none;"></div>
+
+    <div class="container">
+        <section class="section" id="shop">
+
+            <div class="section-head">
+                <h2>Shop Kindady's Collection</h2>
+            </div>
+            <div class="category-chips" id="catChips"></div>
+            <div class="grid" id="productGrid"><!--SSR_PRODUCT_GRID_START--><div class="spinner-wrap"><div class="spinner"></div></div><!--SSR_PRODUCT_GRID_END--></div>
+
+            <div class="how-strip">
+                <div class="hw"><i class="fas fa-gem"></i><div><div class="t">Handpicked by Kindady</div><div class="s">Curated quality, style, and everyday favourites.</div></div></div>
+                <div class="hw"><i class="fas fa-truck"></i><div><div class="t">Pickup or delivery</div><div class="s">Choose the option that fits you at checkout.</div></div></div>
+                <div class="hw"><i class="fas fa-mobile-alt"></i><div><div class="t">Secure MoMo or card</div><div class="s">Pay safely with Paystack in GHS.</div></div></div>
+                <div class="hw"><i class="fas fa-box-open"></i><div><div class="t">Track every order</div><div class="s">Get updates from checkout to delivery in My Orders.</div></div></div>
+            </div>
+        </section>
+    </div>
+
+    <footer class="site-footer">
+        <div class="foot-inner">
+            <div class="foot-col foot-brand">
+                <div class="fb-logo">
+                    <img src="images/kindady-logo.png" alt="Kindady's e-tail">
+                    <span>Kindady's e-tail</span>
+                </div>
+                <p>Thoughtfully curated beauty, fashion, accessories and everyday essentials — delivered across Ghana or ready for pickup.</p>
+                <div class="foot-socials" id="footSocials"></div>
+            </div>
+            <div class="foot-col">
+                <h4>Customer Care</h4>
+                <a href="/">Shop</a>
+                <a href="about.html">About Us</a>
+                <a href="orders.html">My Orders</a>
+                <a href="refund.html">Refunds &amp; Returns</a>
+                <a href="terms.html">Terms</a>
+                <a href="privacy.html">Privacy</a>
+                <a href="mailto:kindadyetail@gmail.com">Email Us</a>
+            </div>
+        </div>
+        <div class="foot-copy">© <span id="copyright-year">2026</span> Kindady's e-tail · Powered by <a href="https://volantapex.vercel.app" target="_blank" rel="noopener">Volant Apex Digital</a></div>
+    </footer>
+
+    <div class="drawer-backdrop" id="cartBackdrop" onclick="closeCart()"></div>
+    <aside class="drawer" id="cartDrawer">
+        <div class="drawer-head">
+            <h3><i class="fas fa-shopping-bag"></i> Your Cart</h3>
+            <button class="icon-btn" onclick="closeCart()" style="background:none;"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="drawer-body" id="cartBody"></div>
+        <div class="drawer-foot">
+            <div class="delivery-summary">
+                Subtotal <span class="total" id="cartSubtotal">GHS 0.00</span>
+                <div class="clear-both"></div>
+                Delivery <span class="total" id="cartDeliveryTotal">GHS 0.00</span>
+                <div class="clear-both"></div>
+                <strong style="font-size:1.05rem;">Total</strong> <strong style="float:right;font-size:1.05rem;" id="cartGrandTotal">GHS 0.00</strong>
+                <div class="clear-both"></div>
+            </div>
+            <button class="btn btn-primary btn-block" id="checkoutBtn" onclick="beginCheckout()">
+                <i class="fas fa-lock"></i> Checkout with Paystack
+            </button>
+            <div class="checkout-trust">
+                <span><i class="fas fa-lock"></i> Secure Paystack</span>
+                <span><i class="fas fa-mobile-alt"></i> MoMo or card</span>
+                <span><i class="fas fa-box-open"></i> Track in My Orders</span>
+            </div>
+        </div>
+    </aside>
+
+    <div id="toast"></div>
+
+    <script id="ssr-store" type="application/json">{}</script>
+    <script id="ssr-products" type="application/json">[]</script>
+    <script src="app.js"></script>
+    <script>
+    const STORE_ID = KINDADY_STORE_ID;
+    const BRAND = "Kindady's e-tail";
+    const DEFAULT_STORE = {
+        storeName: BRAND,
+        bio: 'Thoughtfully curated beauty, fashion and everyday essentials — delivered across Ghana or ready for pickup.',
+        city: 'Ghana',
+        category: 'other'
+    };
+
+    let storeId = STORE_ID;
+    let storeData = null;
+    let allProducts = [];
+    let activeCategory = 'all';
+    let viewWishlist = false;
+    let isProcessingPayment = false;
+
+    const regionOptions = ['Greater Accra', 'Ashanti', 'Western', 'Western North', 'Central', 'Eastern', 'Volta', 'Oti', 'Bono', 'Bono East', 'Ahafo', 'Northern', 'Savannah', 'North East', 'Upper East', 'Upper West'];
+
+    function categoryLabel(key) {
+        const category = PLAZA_CATEGORIES.find(item => item.key === key);
+        return category ? category.label : 'Other';
+    }
+
+    function normalizeProduct(product) {
+        const category = product.category || 'other';
+        return {
+            id: product.id,
+            title: product.title || 'Product',
+            price: Number(product.price) || 0,
+            category: category,
+            categories: Array.isArray(product.categories) && product.categories.length ? product.categories : [category],
+            customCategory: product.customCategory || '',
+            tags: Array.isArray(product.tags) ? product.tags : [],
+            images: Array.isArray(product.images) ? product.images : [],
+            ownerId: product.ownerId || STORE_ID,
+            storeName: product.storeName || BRAND,
+            status: product.status || 'active',
+            stock: Number(product.stock) || 0,
+            ratingSum: Number(product.ratingSum) || 0,
+            ratingCount: Number(product.ratingCount) || 0,
+            description: product.description || '',
+            delivery: !!product.delivery,
+            pickup: !!product.pickup,
+            deliveryFee: Number(product.deliveryFee) || 0,
+            pickupLocation: product.pickupLocation || '',
+            currency: product.currency || 'GHS',
+            saleCount: Number(product.saleCount) || 0,
+            deliveryRegions: Array.isArray(product.deliveryRegions) ? product.deliveryRegions : [],
+            createdAt: product.createdAt || 0
+        };
+    }
+
+    function syncCartButtons() {
+        const items = typeof getCartItems === 'function' ? getCartItems() : [];
+        const ids = new Set(items.map(i => i.id));
+        document.querySelectorAll('.pcard-cart-icon[data-cart-id]').forEach(btn => {
+            const inCart = ids.has(btn.getAttribute('data-cart-id'));
+            btn.classList.toggle('in-cart', inCart);
+            if (!btn.disabled) {
+                btn.innerHTML = `<i class="fas ${inCart ? 'fa-check' : 'fa-cart-plus'}"></i>`;
+                btn.title = inCart ? 'Add another' : 'Add to cart';
+                btn.setAttribute('aria-label', inCart ? 'Add another' : 'Add to cart');
+            }
+        });
+    }
+
+    function addProductToCart(id, btn) {
+        const product = allProducts.find(item => item.id === id);
+        if (!product) return;
+        if (product.status === 'stockout' || Number(product.stock) <= 0) {
+            showToast('That item is currently out of stock.', 'info');
+            return;
+        }
+        const fulfillment = product.pickup ? 'pickup' : 'delivery';
+        addToCart(product, 1, fulfillment);
+        syncCartButtons();
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-check"></i>';
+            btn.classList.add('in-cart');
+            btn.title = 'Add another';
+            btn.setAttribute('aria-label', 'Add another');
+        }
+        showToast('Added to cart.', 'success');
+    }
+
+    function hydrateFromSsr() {
+        try {
+            const storeEl = document.getElementById('ssr-store');
+            if (storeEl) {
+                const parsedStore = JSON.parse(storeEl.textContent || '{}');
+                if (parsedStore && parsedStore.id) storeData = parsedStore;
+            }
+            const productsEl = document.getElementById('ssr-products');
+            if (productsEl) {
+                const parsedProducts = JSON.parse(productsEl.textContent || '[]');
+                if (Array.isArray(parsedProducts) && parsedProducts.length) {
+                    allProducts = parsedProducts.map(normalizeProduct);
+                    renderStoreBanner();
+                    renderChips();
+                    renderProducts();
+                }
+            }
+        } catch (error) {
+            console.warn('SSR hydration skipped:', error);
+        }
+    }
+
+    async function loadStore() {
+        storeId = STORE_ID;
+        const safe = async (promise) => {
+            try { return await promise; } catch (error) { console.warn('Kindady store refresh:', error); return null; }
+        };
+
+        const [sellerSnap, productSnap] = await Promise.all([
+            safe(db.collection('mall-sellers').doc(storeId).get()),
+            safe(db.collection('mall-products')
+                .where('ownerId', '==', storeId)
+                .get())
+        ]);
+
+        if (sellerSnap && sellerSnap.exists) {
+            storeData = sellerSnap.data();
+        } else if (!storeData) {
+            storeData = DEFAULT_STORE;
+        }
+        renderStoreBanner();
+
+        if (productSnap) {
+            const list = [];
+            productSnap.forEach(doc => {
+                const item = normalizeProduct(Object.assign({ id: doc.id }, doc.data()));
+                if (['active', 'stockout', 'approved'].includes(item.status)) list.push(item);
+            });
+            list.sort((a, b) => productTimestamp(b.createdAt) - productTimestamp(a.createdAt));
+            allProducts = list;
+            renderStoreBanner();
+            renderChips();
+            renderProducts();
+        } else {
+            renderStoreBanner();
+            renderChips();
+            renderProducts();
+        }
+    }
+
+    function productTimestamp(value) {
+        if (!value) return 0;
+        if (typeof value === 'number') return value;
+        if (typeof value.toMillis === 'function') return value.toMillis();
+        if (typeof value.seconds === 'number') return value.seconds * 1000;
+        const parsed = new Date(value).getTime();
+        return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function socialLinks(data) {
+        const items = [
+            ['website', data.website, 'fas fa-globe', 'Website'],
+            ['instagram', data.instagram, 'fab fa-instagram', 'Instagram'],
+            ['facebook', data.facebook, 'fab fa-facebook-f', 'Facebook'],
+            ['tiktok', data.tiktok, 'fab fa-tiktok', 'TikTok'],
+            ['x', data.x || data.twitter, 'fab fa-x-twitter', 'X'],
+            ['whatsapp', data.whatsapp, 'fab fa-whatsapp', 'WhatsApp']
+        ];
+        return items.filter(([, url]) => /^https?:\/\//i.test(String(url || '').trim()));
+    }
+
+    function renderStoreSocials(data) {
+        const el = document.getElementById('footSocials');
+        if (!el) return;
+        const links = socialLinks(data || {});
+        el.innerHTML = links.map(([, url, icon, label]) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}"><i class="${icon}"></i></a>`).join('');
+        el.style.display = links.length ? 'flex' : 'none';
+    }
+
+    function renderStoreBanner() {
+        const target = document.getElementById('storeBanner');
+        if (!target) return;
+        const data = storeData || DEFAULT_STORE;
+        const logo = data.logoUrl || 'images/kindady-logo.png';
+        const fullBio = data.bio || DEFAULT_STORE.bio;
+        const bio = window.innerWidth <= 720 ? fullBio.replace(/\s*Every product is hand-selected with care.*$/i, '').trim() : fullBio;
+        const bannerStyle = data.bannerUrl
+            ? ` style="--banner-bg:url('${escapeHtml(String(data.bannerUrl).replace(/'/g, '%27'))}');"`
+            : '';
+        target.innerHTML = `
+            <div class="store-banner ${data.bannerUrl ? 'has-banner' : ''}"${bannerStyle}>
+                <div class="store-banner-inner">
+                    <div class="s-avatar">${logo ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(BRAND)}">` : 'K'}</div>
+                    <div>
+                        <h1>${escapeHtml(BRAND)}</h1>
+                        <div class="s-bio">${escapeHtml(bio)}</div>
+                        <div class="s-meta">
+                            ${data.city ? `<span><i class="fas fa-map-marker-alt"></i> ${escapeHtml(data.city)}${data.location ? ' — ' + escapeHtml(data.location) : ''}</span>` : ''}
+                            <span><i class="fas fa-tag"></i> ${escapeHtml(data.customCategory || categoryLabel(data.category || 'other'))}</span>
+                            <span><i class="fas fa-box-open"></i> ${allProducts.length} product${allProducts.length === 1 ? '' : 's'}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        renderStoreSocials(data);
+        renderOwnerStrip();
+    }
+
+    function renderOwnerStrip() {
+        const el = document.getElementById('welcomeStrip');
+        if (!el) return;
+        const isOwner = currentUser && currentUser.uid === STORE_ID;
+        if (!isOwner) { el.style.display = 'none'; return; }
+        el.innerHTML = `
+            <div class="welcome-strip">
+                <button type="button" class="welcome-strip-close" aria-label="Dismiss" onclick="document.getElementById('welcomeStrip').style.display='none'"><i class="fas fa-times"></i></button>
+                <div>
+                    <div class="t"><i class="fas fa-store-alt"></i> <b>${escapeHtml(BRAND)}</b> — you're viewing your storefront</div>
+                    <div class="s">Add or edit products any time. New products go live immediately.</div>
+                </div>
+                <div class="w-actions">
+                    <a class="btn btn-primary btn-sm" href="submit.html?add=1"><i class="fas fa-plus"></i> Add a product</a>
+                    <a class="btn btn-outline btn-sm" href="manage.html"><i class="fas fa-tachometer-alt"></i> Manage store</a>
+                </div>
+            </div>`;
+        el.style.display = '';
+    }
+
+    function renderChips() {
+        const chips = document.getElementById('catChips');
+        if (!chips) return;
+        const present = new Set();
+        allProducts.forEach(product => {
+            (product.categories || [product.category]).forEach(key => { if (key) present.add(key); });
+        });
+        const items = [{ key: 'all', label: 'All' }]
+            .concat(PLAZA_CATEGORIES.filter(category => present.has(category.key)));
+        chips.innerHTML = `
+            <button class="chip wish-chip ${viewWishlist ? 'active' : ''}" onclick="toggleWishlistView()"><i class="fas fa-heart"></i> Wishlist</button>
+        ` + items.map(category => `
+            <button class="chip ${!viewWishlist && activeCategory === category.key ? 'active' : ''}" onclick="setCategory('${category.key}')">${category.label}</button>
+        `).join('');
+    }
+
+    function toggleWishlistView() {
+        viewWishlist = !viewWishlist;
+        if (viewWishlist) activeCategory = 'all';
+        renderChips();
+        renderProducts();
+    }
+
+    function setCategory(key) {
+        activeCategory = key;
+        renderChips();
+        renderProducts();
+    }
+
+    function filteredProducts() {
+        const search = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+        const wishlist = getWishlist();
+        return allProducts.filter(product => {
+            if (viewWishlist && !wishlist.includes(product.id)) return false;
+            const categories = product.categories || [product.category];
+            if (activeCategory !== 'all' && product.category !== activeCategory && !categories.includes(activeCategory)) return false;
+            if (!search) return true;
+            const haystack = [
+                product.title,
+                product.customCategory,
+                product.description,
+                ...(product.tags || []),
+                ...categories.map(categoryLabel)
+            ].join(' ').toLowerCase();
+            return haystack.includes(search);
+        });
+    }
+
+    function renderProducts() {
+        const grid = document.getElementById('productGrid');
+        if (!grid) return;
+        const list = filteredProducts();
+        if (!list.length) {
+            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-box-open"></i><p>${viewWishlist ? 'Your wishlist is empty.' : (allProducts.length ? 'No products match your search yet.' : 'Kindady is adding products right now. Please check back soon.')}</p></div>`;
+            return;
+        }
+        const cartIds = new Set((typeof getCartItems === 'function' ? getCartItems() : []).map(i => i.id));
+        grid.innerHTML = list.map(product => {
+            const out = product.status === 'stockout' || product.stock <= 0;
+            const wished = isWished(product.id);
+            const rating = product.ratingCount > 0 ? (product.ratingSum / product.ratingCount) : 0;
+            const categoryTag = escapeHtml(product.customCategory || categoryLabel(product.category || (product.categories || [])[0] || 'other'));
+            const stockLabel = out ? 'Out of stock' : (product.stock > 0 && product.stock < 10 ? `Only ${product.stock} left` : 'In stock');
+            const inCart = cartIds.has(product.id);
+            return `
+            <article class="pcard" data-product-id="${escapeHtml(product.id)}">
+                <a class="thumb" href="details.html?id=${encodeURIComponent(product.id)}">
+                    ${product.images && product.images[0]
+                        ? `<img src="${escapeHtml(product.images[0])}" alt="${escapeHtml(product.title)}" loading="lazy">`
+                        : `<div class="ph"><i class="fas fa-box-open"></i></div>`}
+                </a>
+                <button class="wish-btn ${wished ? 'on' : ''}" data-wish-id="${product.id}" onclick="toggleWish('${product.id}');return false;" title="${wished ? 'Remove from wishlist' : 'Save to wishlist'}"><i class="fas fa-heart"></i></button>
+                <div class="body">
+                    <div class="p-cats"><span class="cat">${categoryTag}</span></div>
+                    <a class="ptitle" href="details.html?id=${encodeURIComponent(product.id)}">${escapeHtml(product.title)}</a>
+                    ${rating > 0 ? `<div class="p-rating"><span class="stars">${starsForCard(rating)}</span> <span class="r-num">${rating.toFixed(1)} (${product.ratingCount})</span></div>` : ''}
+                    <div class="price-row">
+                        <span class="price">${formatGHS(product.price)}</span>
+                    </div>
+                    <div class="pcard-action-row">
+                        <span class="stock-tag ${out ? 'out' : ''}">${stockLabel}</span>
+                        <button class="pcard-cart-icon ${inCart ? 'in-cart' : ''}" data-cart-id="${escapeHtml(product.id)}" onclick="addProductToCart('${escapeHtml(product.id)}', this)" ${out ? 'disabled' : ''} aria-label="${out ? 'Unavailable' : (inCart ? 'Add another' : 'Add to cart')}" title="${out ? 'Unavailable' : (inCart ? 'Add another' : 'Add to cart')}"><i class="fas ${inCart ? 'fa-check' : 'fa-cart-plus'}"></i></button>
+                    </div>
+                </div>
+            </article>`;
+        }).join('');
+    }
+
+    function starsForCard(rating) {
+        const full = Math.round(rating) || 0;
+        let stars = '';
+        for (let i = 1; i <= 5; i++) stars += `<span class="${i <= full ? '' : 'off'}">★</span>`;
+        return stars;
+    }
+
+    function applyFilters() { renderProducts(); }
+
+    function doSearch(event) {
+        if (event) event.preventDefault();
+        applyFilters();
+        const searchForm = document.getElementById('topbarSearch');
+        if (searchForm) searchForm.classList.remove('open');
+        const target = document.getElementById('shop');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return false;
+    }
+
+    function openCart() {
+        document.getElementById('cartDrawer').classList.add('active');
+        document.getElementById('cartBackdrop').classList.add('active');
+        renderCart();
+    }
+
+    function closeCart() {
+        document.getElementById('cartDrawer').classList.remove('active');
+        document.getElementById('cartBackdrop').classList.remove('active');
+    }
+
+    function renderCart() {
+        const body = document.getElementById('cartBody');
+        const items = getCartItems();
+        if (items.length === 0) {
+            body.innerHTML = `<div class="empty-state"><i class="fas fa-shopping-bag"></i><p>Your cart is empty.</p><a class="btn btn-primary btn-sm" href="/">Start shopping</a></div>`;
+            totals();
+            return;
+        }
+        body.innerHTML = items.map(item => `
+            <div class="cart-item">
+                <div class="ci-img">
+                    ${item.image ? `<img src="${escapeHtml(item.image)}" alt="">` : `<i class="fas fa-box-open ph"></i>`}
+                </div>
+                <div class="ci-body">
+                    <div class="ci-title">${escapeHtml(item.title)}</div>
+                    <div class="ci-seller">${escapeHtml(BRAND)}</div>
+                    <div class="ci-bottom">
+                        <span class="ci-price">${formatGHS(item.price * item.qty)}</span>
+                        <span class="qty-mini">
+                            <button onclick="changeCartQty('${item.id}',-1)"><i class="fas fa-minus"></i></button>
+                            ${item.qty}
+                            <button onclick="changeCartQty('${item.id}',1)"><i class="fas fa-plus"></i></button>
+                        </span>
+                    </div>
+                    <div style="margin-top:0.4rem;">
+                        <select style="width:100%;padding:0.4rem 0.5rem;border:1.5px solid var(--line);border-radius:8px;font-size:0.8rem;" onchange="setFulfillment('${item.id}', this.value)">
+                            ${item.allowsPickup ? `<option value="pickup" ${item.fulfillment !== 'delivery' ? 'selected' : ''}>Pick up · ${escapeHtml(item.pickupLocation && item.pickupLocation !== 'At the seller' ? item.pickupLocation : 'Pickup details confirmed after checkout')}</option>` : ''}
+                            ${item.allowsDelivery ? `<option value="delivery" ${item.fulfillment === 'delivery' ? 'selected' : ''}>Deliver · ${formatGHS(item.deliveryFee)}</option>` : ''}
+                        </select>
+                    </div>
+                </div>
+                <button class="ci-remove" onclick="removeCartItem('${item.id}')"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        `).join('');
+        totals();
+        renderShipping();
+    }
+
+    function setFulfillment(id, fulfillment) {
+        const items = getCartItems();
+        const item = items.find(entry => entry.id === id);
+        if (!item) return;
+        item.fulfillment = fulfillment;
+        saveCartItems(items);
+        renderCart();
+    }
+
+    function cartTotals() {
+        const items = getCartItems();
+        const subtotal = items.reduce((sum, item) => sum + (item.price * item.qty), 0);
+        const delivery = items
+            .filter(item => item.fulfillment === 'delivery')
+            .reduce((sum, item) => sum + ((Number(item.deliveryFee) || 0)), 0);
+        return { subtotal, delivery, total: subtotal + delivery };
+    }
+
+    function totals() {
+        const total = cartTotals();
+        document.getElementById('cartSubtotal').textContent = formatGHS(total.subtotal);
+        document.getElementById('cartDeliveryTotal').textContent = formatGHS(total.delivery);
+        document.getElementById('cartGrandTotal').textContent = formatGHS(total.total);
+    }
+
+    function renderShipping() {
+        const items = getCartItems();
+        const hasDelivery = items.some(item => item.fulfillment === 'delivery');
+        const body = document.getElementById('cartBody');
+        const existing = document.getElementById('shipSection');
+        if (existing) existing.remove();
+        if (!hasDelivery) return;
+
+        const section = document.createElement('div');
+        section.id = 'shipSection';
+        section.className = 'ship-section';
+        section.innerHTML = `
+            <h4><i class="fas fa-truck"></i> Delivery Details</h4>
+            <div class="form-field"><label>Full Name</label><input id="shipName" placeholder="Recipient name" /></div>
+            <div class="form-field"><label>Phone (MTN/Telecel)</label><input id="shipPhone" placeholder="0244 000 000" /></div>
+            <div class="form-row">
+                <div class="form-field"><label>Region</label><select id="shipRegion">${regionOptions.map(region => `<option>${region}</option>`).join('')}</select></div>
+                <div class="form-field"><label>City / Town</label><input id="shipCity" placeholder="e.g. Kumasi" /></div>
+            </div>
+            <div class="form-field"><label>Delivery Address</label><textarea id="shipAddress" rows="2" placeholder="House number, street, landmark"></textarea></div>
+        `;
+        body.appendChild(section);
+    }
+
+    async function refreshCartFromServer(items) {
+        const refreshed = [];
+        const issues = [];
+        for (const item of items) {
+            const snap = await db.collection('mall-products').doc(item.id).get();
+            if (!snap.exists) { issues.push(`${item.title} is no longer available.`); continue; }
+            const p = normalizeProduct(Object.assign({ id: snap.id }, snap.data()));
+            if (!['active', 'stockout', 'approved'].includes(p.status)) { issues.push(`${p.title} is no longer available.`); continue; }
+            if (Number(p.stock) <= 0 || p.status === 'stockout') { issues.push(`${p.title} is out of stock.`); continue; }
+            const qty = Math.max(1, Math.min(Number(item.qty) || 1, Number(p.stock) || 1));
+            let fulfillment = item.fulfillment === 'delivery' ? 'delivery' : 'pickup';
+            if (fulfillment === 'delivery' && !p.delivery) fulfillment = p.pickup ? 'pickup' : 'delivery';
+            if (fulfillment === 'pickup' && !p.pickup) fulfillment = p.delivery ? 'delivery' : 'pickup';
+            if (fulfillment === 'delivery' && !p.delivery) { issues.push(`${p.title} cannot be delivered.`); continue; }
+            if (fulfillment === 'pickup' && !p.pickup) { issues.push(`${p.title} is pickup-only unavailable.`); continue; }
+            if (qty !== item.qty) issues.push(`${p.title} quantity adjusted to ${qty}.`);
+            if (Number(p.price) !== Number(item.price) || Number(p.deliveryFee || 0) !== Number(item.deliveryFee || 0) || fulfillment !== item.fulfillment) {
+                issues.push(`${p.title} was updated. Please review your cart.`);
+            }
+            refreshed.push({
+                id: p.id, title: p.title, price: Number(p.price) || 0, currency: p.currency || 'GHS', qty,
+                sellerId: p.ownerId, sellerName: p.storeName || BRAND, sellerSub: p.subaccountCode || '', cat: p.category || 'other',
+                image: (p.images && p.images[0]) || '', fulfillment, pickupLocation: p.pickupLocation || '',
+                deliveryFee: p.delivery ? (Number(p.deliveryFee) || 0) : 0, allowsPickup: !!p.pickup, allowsDelivery: !!p.delivery
+            });
+        }
+        saveCartItems(refreshed);
+        renderCart();
+        return { items: refreshed, issues };
+    }
+
+    async function beginCheckout() {
+        if (isProcessingPayment) return;
+        if (!currentUser) {
+            showToast('Please sign in to checkout.', 'error');
+            requireAuth('/');
+            return;
+        }
+        let items = getCartItems();
+        if (items.length === 0) { showToast('Your cart is empty.', 'info'); return; }
+
+        isProcessingPayment = true;
+        const button = document.getElementById('checkoutBtn');
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking items...';
+        try {
+            const checked = await refreshCartFromServer(items);
+            items = checked.items;
+            if (checked.issues.length) showToast(checked.issues[0], 'error');
+            if (!items.length) return;
+
+            const hasDelivery = items.some(item => item.fulfillment === 'delivery');
+            if (hasDelivery) {
+                const name = (document.getElementById('shipName') || {}).value || '';
+                const phone = (document.getElementById('shipPhone') || {}).value || '';
+                const region = (document.getElementById('shipRegion') || {}).value || '';
+                const city = (document.getElementById('shipCity') || {}).value || '';
+                const address = (document.getElementById('shipAddress') || {}).value || '';
+                if (!name || !phone || !address) {
+                    showToast('Please complete the delivery details.', 'error');
+                    return;
+                }
+                window.__shipping = { name, phone, region, city, address };
+            } else {
+                window.__shipping = null;
+            }
+
+            const total = cartTotals();
+            await payWithPaystack(total.total, currentUser.email, items);
+        } finally {
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-lock"></i> Checkout with Paystack';
+            isProcessingPayment = false;
+        }
+    }
+
+    async function payWithPaystack(totalGHS, email, items) {
+        if (typeof PaystackPop === 'undefined') {
+            showToast('Payment system is loading. Please wait.', 'info');
+            return false;
+        }
+        if (!PAYSTACK_PUBLIC_KEY || PAYSTACK_PUBLIC_KEY.includes('xxxxxxxx')) {
+            showToast('Paystack is not configured. Please contact support.', 'error');
+            return false;
+        }
+        if (totalGHS <= 0) { showToast('Invalid cart total.', 'error'); return false; }
+
+        const ref = 'VOL-' + Date.now() + '-' + (currentUser.uid || 'x').slice(0, 8);
+        const shipping = window.__shipping || null;
+        try {
+            await db.collection('mall-checkouts').doc(ref).set({
+                userId: currentUser.uid,
+                email: currentUser.email || '',
+                phone: (shipping && shipping.phone) || (userData && userData.phone) || '',
+                shipping: shipping,
+                items: items.map(item => ({ id: item.id, qty: item.qty || 1, fulfillment: item.fulfillment || 'pickup' })),
+                subaccountHint: items[0] ? (items[0].sellerSub || '') : '',
+                expectedAmount: Number(totalGHS) || 0,
+                status: 'pending',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        } catch (error) {
+            console.error('Checkout session error:', error);
+            showToast('Could not start checkout. Try again.', 'error');
+            return false;
+        }
+
+        const sellerGroups = {};
+        let hasAllSubs = true;
+        const missing = [];
+
+        for (const item of items) {
+            try {
+                const productSnap = await db.collection('mall-products').doc(item.id).get();
+                if (!productSnap.exists) { missing.push(item.title); hasAllSubs = false; continue; }
+                const productDoc = productSnap.data();
+                if (!productDoc || productDoc.status === 'deleted') { missing.push(item.title); hasAllSubs = false; continue; }
+
+                const sellerId = productDoc.ownerId;
+                const sellerSnap = await db.collection('mall-sellers').doc(sellerId).get();
+                if (!sellerSnap.exists) { missing.push(item.title); hasAllSubs = false; continue; }
+
+                if (!sellerGroups[sellerId]) {
+                    sellerGroups[sellerId] = {
+                        subaccount: sellerSnap.data().subaccountCode || '',
+                        sellerName: sellerSnap.data().storeName || BRAND,
+                        sellersDocId: sellerId,
+                        total: 0,
+                        items: []
+                    };
+                }
+                let line = item.price * item.qty;
+                if (item.fulfillment === 'delivery') line += (Number(item.deliveryFee) || 0);
+                sellerGroups[sellerId].total += line;
+                sellerGroups[sellerId].items.push(item);
+                if (!sellerGroups[sellerId].subaccount) hasAllSubs = false;
+            } catch (error) {
+                console.error('Checkout resolve error:', error);
+                showToast('Could not verify items. Try again.', 'error');
+                return false;
+            }
+        }
+
+        if (!hasAllSubs || missing.length) {
+            if (isDevMode()) {
+                console.warn('[DEV] missing subaccounts/payouts for: ' + missing.join(', '));
+            } else {
+                showToast('The store has not set up payouts yet. Please contact support.', 'error');
+                return false;
+            }
+        }
+
+        const sellerIds = Object.keys(sellerGroups);
+        let splitConfig = null;
+        if (sellerIds.length > 1) {
+            const shares = [];
+            for (const id of sellerIds) {
+                const group = sellerGroups[id];
+                if (!group.subaccount) continue;
+                const percent = Math.round((group.total / totalGHS) * 100 * 100) / 100;
+                shares.push({ subaccount: group.subaccount, share: percent });
+            }
+            if (shares.length) splitConfig = { type: 'percentage', bearer: 'account', subaccounts: shares };
+        } else if (sellerIds.length === 1) {
+            const group = sellerGroups[sellerIds[0]];
+            if (group.subaccount) splitConfig = { subaccount: group.subaccount, bearer: 'account' };
+        }
+
+        const itemTitles = items.map(item => item.title).slice(0, 4).join(', ');
+
+        return await new Promise((resolve) => {
+            const paymentConfig = {
+                key: PAYSTACK_PUBLIC_KEY,
+                email: email,
+                amount: Math.round(totalGHS * 100),
+                currency: 'GHS',
+                bearer: 'account',
+                reference: ref,
+                metadata: {
+                    custom_fields: [
+                        { display_name: 'Items', variable_name: 'items', value: itemTitles },
+                        { display_name: 'Platform', variable_name: 'platform', value: 'volant-plaza' },
+                        { display_name: 'Customer ID', variable_name: 'customer_id', value: currentUser.uid }
+                    ]
+                }
+            };
+
+            paymentConfig.callback = function () {
+                db.collection('mall-checkouts').doc(ref).set({ status: 'paystack_callback', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+                completeCheckoutOnServer(ref)
+                    .then(function (ok) { resolve(ok); })
+                    .catch(function () { resolve(false); });
+            };
+            paymentConfig.onClose = function () {
+                db.collection('mall-checkouts').doc(ref).set({ status: 'cancelled', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+                showToast('Payment not completed. If you were charged, we will confirm it automatically.', 'info');
+                resolve(false);
+            };
+
+            if (splitConfig && splitConfig.type === 'percentage') {
+                paymentConfig.split = splitConfig;
+            } else if (splitConfig && splitConfig.subaccount) {
+                paymentConfig.subaccount = splitConfig.subaccount;
+            }
+
+            try {
+                const handler = PaystackPop.setup(paymentConfig);
+                handler.openIframe();
+            } catch (error) {
+                console.error('Paystack error:', error);
+                showToast('Payment could not start. Try again.', 'error');
+                resolve(false);
+            }
+        });
+    }
+
+    async function completeCheckoutOnServer(ref) {
+        showToast('Payment received ? confirming your order...', 'info');
+        const statusEl = document.getElementById('checkoutBtn');
+        if (statusEl) statusEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Confirming payment...';
+        let lastError = null;
+        for (let attempt = 1; attempt <= 6; attempt++) {
+            try {
+                const idToken = await currentUser.getIdToken();
+                const response = await fetch(PAYSTACK_API_BASE + '/plaza-finalize-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reference: ref, idToken: idToken })
+                });
+                const body = await response.json().catch(() => null);
+                if (!body) { lastError = new Error('Empty response from server'); continue; }
+
+                if (body.success || body.alreadyFinalized) {
+                    db.collection('mall-checkouts').doc(ref).set({ status: 'finalized_client', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+                    saveCartItems([]);
+                    window.__shipping = null;
+                    renderCart();
+                    showToast('Payment successful! Order placed.', 'success');
+                    setTimeout(() => { location.href = 'orders.html?ref=' + encodeURIComponent(ref); }, 1200);
+                    return true;
+                }
+                if (response.status >= 500) { lastError = new Error(body.message || 'Server error'); }
+                else {
+                    db.collection('mall-checkouts').doc(ref).set({ status: 'failed', error: String(body.message || 'unknown').slice(0, 500), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+                    showToast((body.message || 'Order could not be confirmed.') + ' Ref: ' + ref, 'error');
+                    return false;
+                }
+            } catch (error) {
+                console.error('Finalise error (attempt ' + attempt + '):', error);
+                lastError = error;
+            }
+            await new Promise(resolve => setTimeout(resolve, 2200));
+        }
+        console.error('Finalise failed after retries:', lastError);
+        showToast('Payment received. Confirmation is taking longer ? check My Orders shortly. Ref: ' + ref, 'info');
+        setTimeout(() => { location.href = 'orders.html?ref=' + encodeURIComponent(ref); }, 1600);
+        return false;
+    }
+
+    function onAppAuthChange() {
+        renderOwnerStrip();
+    }
+
+    hydrateFromSsr();
+    loadStore();
+
+    const buyParam = new URLSearchParams(location.search).get('buy');
+    if (buyParam === '1') {
+        window.scrollTo(0, 0);
+        history.replaceState(null, '', location.pathname);
+        setTimeout(() => {
+            openCart();
+            const checkoutButton = document.getElementById('checkoutBtn');
+            if (checkoutButton) {
+                checkoutButton.classList.add('pulse-checkout');
+                setTimeout(() => checkoutButton.classList.remove('pulse-checkout'), 2600);
+            }
+            showToast('Bag ready — review it, then tap Checkout.', 'info');
+        }, 350);
+    }
+    </script>
+</body>
+</html>

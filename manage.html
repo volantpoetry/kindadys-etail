@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Store Dashboard — Kindady's e-tail</title>
+    <meta name="description" content="Manage your Kindady's e-tail store, products and orders.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="manifest" href="manifest.json">
+        <link rel="icon" type="image/png" href="images/kindady-logo.png">
+    <link rel="apple-touch-icon" href="icons/kindady-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="vendor/firebase/firebase-app-compat.js"></script>
+    <script src="vendor/firebase/firebase-firestore-compat.js"></script>
+    <script src="vendor/firebase/firebase-auth-compat.js"></script>
+    <script src="vendor/firebase/firebase-storage-compat.js"></script>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Kindady's e-tail">
+    <meta property="og:title" content="Store Dashboard — Kindady's e-tail">
+    <meta property="og:description" content="Manage your Kindady's e-tail store, products and orders.">
+    <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/manage.html">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/manage.html">
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="/">
+                <img src="images/kindady-logo.png" alt="Kindady's e-tail">
+            </a>
+            <div class="topbar-right">
+                <a class="btn btn-ghost btn-sm" href="submit.html?add=1"><i class="fas fa-plus-circle"></i> List Product</a>
+                <a class="btn btn-ghost btn-sm" href="/"><i class="fas fa-store"></i> Storefront</a>
+                <div class="user-wrap" id="userBtnWrap">
+                    <button class="icon-btn" id="userBtn" title="Account" onclick="accountClick()"></button>
+                    <div class="account-menu" id="accountMenu"></div>
+                </div>
+                <button class="menu-toggle" id="menuToggle" aria-label="Menu"><i class="fas fa-bars"></i></button>
+                <nav class="nav-links" id="navLinks">
+                    <a href="/"><i class="fas fa-store"></i> Shop</a>
+                    <a href="about.html"><i class="fas fa-heart"></i> About Us</a>
+                    <a href="orders.html"><i class="fas fa-receipt"></i> My Orders</a>
+                    <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
+                    <a href="refund.html"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
+                    <a href="manage.html" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
+                    <a href="login.html?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                    <a href="#" class="nav-signout" id="mobileSignOutBtn" style="display:none;"><i class="fas fa-sign-out-alt"></i> Sign out</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <section class="section" id="gate" style="display:none;">
+            <div class="empty-state">
+                <i class="fas fa-store"></i>
+                <h2 style="font-size:1.5rem;margin-bottom:0.6rem;">Store dashboard</h2>
+                <p style="color:var(--ink-soft);margin-bottom:1.2rem;">Sign in as the store owner to manage products and orders.</p>
+                <button class="btn btn-primary" onclick="requireAuth('manage.html')"><i class="fas fa-sign-in-alt"></i> Sign in</button>
+            </div>
+        </section>
+
+        <div id="dash" style="display:none;">
+            <div class="section-head" style="margin-top:1.5rem;">
+                <h2>Hi, <span id="dashName">Kindady</span> 👋</h2>
+                <a class="btn btn-outline btn-sm" id="storeLink" href="#" target="_self"><i class="fas fa-external-link-alt"></i> View my store</a>
+            </div>
+
+            <div class="stat-row" id="statsRow"></div>
+
+            <div class="tab-bar">
+                <button class="tab-btn active" id="tProducts" onclick="switchTab('products')"><i class="fas fa-box-open"></i> Products</button>
+                <button class="tab-btn" id="tOrders" onclick="switchTab('orders')"><i class="fas fa-shipping-fast"></i> Orders</button>
+                <button class="tab-btn" id="tStore" onclick="switchTab('settings')"><i class="fas fa-store"></i> Store & Payouts</button>
+            </div>
+
+            <!-- PRODUCTS -->
+            <div id="tabProducts" class="section" style="padding-top:0.5rem;">
+                <div class="section-head" style="flex-wrap:wrap;gap:0.6rem;margin-bottom:0.8rem;">
+                    <h2 style="font-size:1.15rem;margin:0;">My Products</h2>
+                    <a class="btn btn-outline btn-sm" href="submit.html?add=1"><i class="fas fa-plus"></i> Add product</a>
+                </div>
+                <div id="productList"></div>
+            </div>
+
+            <!-- ORDERS -->
+            <div id="tabOrders" class="section" style="display:none;padding-top:0.5rem;">
+                <div id="orderList"></div>
+            </div>
+
+            <!-- SETTINGS -->
+            <div id="tabSettings" class="section" style="display:none;padding-top:0.5rem;max-width:720px;margin:0 auto;">
+                <div class="form-card">
+                    <h2>Store Settings</h2>
+                    <p class="sub">Update your store name, location and contact details.</p>
+                    <div class="form-field store-brand-field">
+                        <label>Store Logo & Banner</label>
+                        <div style="display:flex;align-items:center;gap:0.7rem;flex-wrap:wrap;">
+                            <div class="logo-slot" id="mLogoSlot" onclick="pickManageImg('logo')"><i class="fas fa-image"></i></div>
+                            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="pickManageImg('banner')"><i class="fas fa-image"></i> Change banner</button>
+                                <button type="button" class="btn btn-ghost btn-sm" id="mLogoRemoveBtn" style="display:none;" onclick="markRemoveImg('logo')"><i class="fas fa-trash-alt"></i> Remove logo</button>
+                                <button type="button" class="btn btn-ghost btn-sm" id="mBannerRemoveBtn" style="display:none;" onclick="markRemoveImg('banner')"><i class="fas fa-trash-alt"></i> Remove banner</button>
+                            </div>
+                        </div>
+                        <div class="form-hint">Square logo + wide banner for your storefront.</div>
+                    </div>
+                    <input type="file" id="mFileInput" accept="image/*" style="display:none;">
+                    <div class="brand-slot" id="mBannerSlot" onclick="pickManageImg('banner')"><i class="fas fa-image" style="margin-right:0.4rem;"></i> Tap or click "Change banner" to upload</div>
+                    <div class="form-field"><label>Store Name</label><input id="sName" /></div>
+                    <div class="form-field"><label>Main Category</label><select id="sCategory" onchange="toggleMOtherCat()"></select></div>
+                    <div class="form-field" id="sOtherCatWrap" style="display:none;">
+                        <label>Specify Category</label>
+                        <input id="sOtherCat" placeholder="e.g. Antiques, Handmade crafts, Art..." maxlength="60" />
+                    </div>
+                    <div class="form-row">
+                        <div class="form-field"><label>City / Town</label><input id="sCity" /></div>
+                        <div class="form-field"><label>Contact Phone</label><input id="sPhone" /></div>
+                    </div>
+                    <div class="form-field"><label>Pickup / Shop Location</label><input id="sLocation" /><p class="form-hint" style="margin-top:0.2rem;">Not needed if your Main Category is Digital Products.</p></div>
+                    <div class="form-field"><label>About your store</label><textarea id="sBio" rows="3"></textarea></div>
+                    <div class="form-field"><label>Website (optional)</label><input id="sWebsite" placeholder="https://yourwebsite.com" inputmode="url"></div>
+                    <div class="form-row">
+                        <div class="form-field"><label>Instagram (optional)</label><input id="sInstagram" placeholder="@handle or URL"></div>
+                        <div class="form-field"><label>Facebook (optional)</label><input id="sFacebook" placeholder="Page URL or name"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-field"><label>TikTok (optional)</label><input id="sTiktok" placeholder="@handle or URL"></div>
+                        <div class="form-field"><label>X / Twitter (optional)</label><input id="sX" placeholder="@handle or URL"></div>
+                    </div>
+                    <div class="form-field"><label>WhatsApp number (optional)</label><input id="sWhatsapp" placeholder="e.g. 233XXXXXXXXX"></div>
+                    <button class="btn btn-primary btn-block" onclick="saveSettings()"><i class="fas fa-save"></i> Save Settings</button>
+                </div>
+
+                <div class="form-card" style="margin-top:1.3rem;">
+                    <h2>Payout Status</h2>
+                    <p class="sub">Where your sales money settles.</p>
+                    <div id="payoutCard" class="order-card" style="box-shadow:none;border:1px solid var(--line);">
+                        <div class="spinner-wrap"><div class="spinner"></div></div>
+                    </div>
+                    <p class="form-hint">Payouts are processed automatically by Paystack after each sale (bearer: account — Paystack 10% commission is deducted for the platform).</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUCT EDIT MODAL -->
+    <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeEditor()">
+        <div class="modal">
+            <h3 id="editTitle">Edit Product</h3>
+            <div class="form-field"><label>Product Title</label><input id="eTitle" /></div>
+<div class="form-field">
+                <label>Main Categories <span style="font-weight:400;font-size:0.72rem;color:var(--ink-soft);">(pick any — buyers find you in each one)</span></label>
+                <div class="cat-chipgrid" id="eCatChips"></div>
+                <div class="form-field" style="margin-top:0.55rem;margin-bottom:0;">
+                    <label>Other / custom tags <span style="font-weight:400;font-size:0.72rem;color:var(--ink-soft);">(comma separated)</span></label>
+                    <input id="eOtherCat" placeholder="e.g. Custom design, Artwork, Software..." maxlength="120" />
+                </div>
+            </div>
+<div class="form-row-3">
+                    <div class="form-field"><label>Price (GHS)</label><input id="ePrice" type="number" step="0.01" /></div>
+                    <div class="form-field"><label>Stock</label><input id="eStock" type="number" step="1" /></div>
+                </div>
+            <div class="form-field"><label>Description</label><textarea id="eDesc" rows="3"></textarea></div>
+            <label class="check-row"><input type="checkbox" id="ePickup" /><div><div class="c-title">Offer pickup</div><div class="c-sub">Buyers collect the item.</div></div></label>
+            <div class="form-field"><label>Pickup Location</label><input id="ePickupLoc" /></div>
+            <label class="check-row"><input type="checkbox" id="eDelivery" /><div><div class="c-title">Offer delivery</div><div class="c-sub">Deliver for a fee.</div></div></label>
+            <div class="form-field"><label>Delivery Fee (GHS)</label><input id="eDelFee" type="number" step="0.01" /></div>
+            <button class="btn btn-primary btn-block" onclick="saveEdit()"><i class="fas fa-save"></i> Save Changes</button>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="foot-inner">
+            <div class="foot-col foot-brand">
+                <div class="fb-logo">
+                    <img src="images/kindady-logo.png" alt="Kindady's e-tail">
+                    <span>Kindady's e-tail</span>
+                </div>
+                <p>Thoughtfully curated beauty, fashion, accessories and everyday essentials — delivered across Ghana or ready for pickup.</p>
+                <div class="foot-socials" id="footSocials"></div>
+            </div>
+            <div class="foot-col">
+                <h4>Customer Care</h4>
+                <a href="/">Shop</a>
+                <a href="about.html">About Us</a>
+                <a href="orders.html">My Orders</a>
+                <a href="refund.html">Refunds &amp; Returns</a>
+                <a href="terms.html">Terms</a>
+                <a href="privacy.html">Privacy</a>
+                <a href="mailto:kindadyetail@gmail.com">Email Us</a>
+            </div>
+        </div>
+        <div class="foot-copy">© <span id="copyright-year">2026</span> Kindady's e-tail · Powered by <a href="https://volantapex.vercel.app" target="_blank" rel="noopener">Volant Apex Digital</a></div>
+    </footer>
+
+    <div id="toast"></div>
+
+    <script src="app.js"></script>
+    <script>
+    let myStore = null;
+    let myProducts = [];
+    let myOrders = [];
+    let editingId = null;
+    let editingCats = [];
+
+    function onAppAuthChange(user) {
+        if (user) { document.getElementById('gate').style.display = 'none'; document.getElementById('dash').style.display = ''; loadDashboard(); }
+        else { document.getElementById('gate').style.display = ''; document.getElementById('dash').style.display = 'none'; }
+    }
+
+    async function loadDashboard() {
+        const uid = currentUser.uid;
+        try {
+            const storeSnap = await db.collection('mall-sellers').doc(uid).get();
+            if (!storeSnap.exists) {
+                document.getElementById('dash').innerHTML = `<div class="empty-state"><i class="fas fa-store-alt"></i><p>You haven't opened a store yet.</p><a class="btn btn-primary" href="manage.html" onclick="return goSell(event)">Open your store</a></div>`;
+                return;
+            }
+            myStore = storeSnap.data();
+            document.getElementById('dashName').textContent = myStore.storeName || 'Seller';
+            document.getElementById('storeLink').href = '/';
+
+            const [prodSnap, ordSnap] = await Promise.all([
+                db.collection('mall-products').where('ownerId', '==', uid).orderBy('createdAt', 'desc').get(),
+                db.collection('mall-orders').where('sellerId', '==', uid).orderBy('purchasedAt', 'desc').limit(50).get()
+            ]);
+
+            myProducts = [];
+            prodSnap.forEach(doc => { const d = doc.data(); myProducts.push({ id: doc.id, ...d }); });
+            myOrders = [];
+            ordSnap.forEach(doc => { const d = doc.data(); myOrders.push({ id: doc.id, ...d }); });
+
+            renderStats();
+            renderProducts();
+            renderOrders();
+            fillSettings();
+            renderPayout();
+            buildCategorySelects();
+        } catch (err) {
+            console.error('Dashboard load error:', err);
+            if (String(err.message || '').includes('requires an index')) {
+                document.getElementById('dash').innerHTML = `<div class="empty-state"><p>The orders view needs a Firestore index. Open Firebase Console → Firestore → Indexes and add it.</p></div>`;
+            } else {
+                document.getElementById('dash').innerHTML = `<div class="empty-state"><p>Could not load dashboard.</p></div>`;
+            }
+        }
+    }
+
+    function renderStats() {
+        const activeCount = myProducts.filter(p => p.status !== 'deleted').length;
+        const released = myOrders.filter(o => o.orderStatus === 'completed');
+        const earnings = released.reduce((s, o) => s + (Number(o.amount) || 0), 0);
+        const pending = myOrders.filter(o => o.orderStatus === 'processing').length;
+        document.getElementById('statsRow').innerHTML = `
+            <div class="stat"><div class="n">${activeCount}</div><div class="l">Products</div></div>
+            <div class="stat"><div class="n">${myOrders.length}</div><div class="l">Total Orders</div></div>
+            <div class="stat"><div class="n">${pending}</div><div class="l">Pending</div></div>
+            <div class="stat"><div class="n" style="color:var(--success);">${formatGHS(earnings)}</div><div class="l">Earned</div></div>
+        `;
+    }
+
+    function catLabel(key) {
+        const c = PLAZA_CATEGORIES.find(x => x.key === key);
+        return c ? c.label : 'Other';
+    }
+
+    function renderProducts() {
+        const list = document.getElementById('productList');
+        const live = myProducts.filter(p => p.status !== 'deleted');
+        if (!live.length) {
+            list.innerHTML = `<div class="empty-state"><i class="fas fa-box-open"></i><p>No products yet.</p><a class="btn btn-primary btn-sm" href="submit.html?add=1">List your first product</a></div>`;
+            return;
+        }
+        const autoApprove = currentUser && currentUser.uid === KINDADY_STORE_ID;
+        list.innerHTML = live.map(p => {
+            const stockOut = p.status === 'stockout' || p.stock <= 0;
+            const pending = !autoApprove && (p.status === 'pending' || p.status === 'rejected');
+            const statusBadge = pending
+                ? `<span class="status-badge ${p.status === 'rejected' ? 'cancelled' : 'processing'}">${p.status === 'rejected' ? 'Rejected' : 'Pending review'}</span>`
+                : '';
+            const stockToggle = pending
+                ? `<span class="mini-btn" title="Under moderation" style="cursor:not-allowed;opacity:0.45;"><i class="fas fa-hourglass-half"></i></span>`
+                : `<button class="mini-btn" title="${stockOut ? 'Relist' : 'Mark out of stock'}" onclick="toggleStock('${p.id}')"><i class="fas ${stockOut ? 'fa-eye' : 'fa-eye-slash'}"></i></button>`;
+            const pCats = (Array.isArray(p.categories) && p.categories.length ? p.categories : [p.category || 'other']).map(catLabel).join(', ');
+            return `
+            <div class="mproduct">
+                <div class="md-img">${p.images && p.images[0] ? `<img src="${escapeHtml(p.images[0])}" alt="">` : `<i class="fas fa-box-open" style="color:#b7aad9;font-size:1.2rem;"></i>`}</div>
+                <div class="md-body">
+                    <div class="md-title">${escapeHtml(p.title)}</div>
+                    <div class="md-sub">${escapeHtml(pCats)}${p.customCategory ? ' · ' + escapeHtml(p.customCategory) : ''} · ${formatGHS(p.price)} · ${p.stock} left · ${p.saleCount || 0} sold ${statusBadge}</div>
+                    <div class="md-sub">${p.delivery ? '<i class="fas fa-truck"></i> Delivery ' + formatGHS(p.deliveryFee) : ''}${p.delivery && p.pickup ? ' · ' : ''}${p.pickup ? '<i class="fas fa-walking"></i> Pickup' : ''}</div>
+                </div>
+                <div class="md-actions">
+                    ${stockToggle}
+                    <button class="mini-btn" title="Edit" onclick="openEditor('${p.id}')"><i class="fas fa-pen"></i></button>
+                    <button class="mini-btn danger" title="Delete" onclick="deleteProduct('${p.id}')"><i class="fas fa-trash-alt"></i></button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function toggleStock(id) {
+        try {
+            const p = myProducts.find(x => x.id === id);
+            if (!p || p.status === 'pending' || p.status === 'rejected') return;
+            const next = p.status === 'stockout' ? 'active' : 'stockout';
+            await db.collection('mall-products').doc(id).update({ status: next });
+            p.status = next;
+            renderProducts();
+            showToast(next === 'active' ? 'Product relisted.' : 'Marked out of stock.', 'success');
+        } catch (e) { console.error(e); showToast('Update failed.', 'error'); }
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Delete this product? Buyers who already ordered keep their orders, but it will leave your store.')) return;
+        try {
+            await db.collection('mall-products').doc(id).update({ status: 'deleted', deletedAt: firebase.firestore.FieldValue.serverTimestamp() });
+            myProducts = myProducts.filter(p => p.id !== id);
+            renderProducts();
+            showToast('Product removed.', 'success');
+        } catch (e) { console.error(e); showToast('Delete failed.', 'error'); }
+    }
+
+    function openEditor(id) {
+        const p = myProducts.find(x => x.id === id);
+        if (!p) return;
+        editingId = id;
+        document.getElementById('editTitle').textContent = 'Edit — ' + p.title;
+        document.getElementById('eTitle').value = p.title || '';
+        document.getElementById('ePrice').value = p.price || '';
+        document.getElementById('eStock').value = p.stock || '';
+        document.getElementById('eDesc').value = p.description || '';
+        document.getElementById('ePickup').checked = !!p.pickup;
+        document.getElementById('ePickupLoc').value = p.pickupLocation || '';
+        document.getElementById('eDelivery').checked = !!p.delivery;
+        document.getElementById('eDelFee').value = p.deliveryFee || '';
+        editingCats = (Array.isArray(p.categories) && p.categories.length) ? [...p.categories] : [p.category || 'other'];
+        if (editingCats.indexOf('other') === -1 && !editingCats.length) editingCats = ['other'];
+        document.getElementById('eOtherCat').value = p.customCategory || '';
+        renderEditCatChips();
+        document.getElementById('modalBackdrop').classList.add('active');
+    }
+    function closeEditor() { document.getElementById('modalBackdrop').classList.remove('active'); editingId = null; }
+
+    async function saveEdit() {
+        if (!editingId) return;
+        const data = {
+            title: document.getElementById('eTitle').value.trim(),
+            price: parseFloat(document.getElementById('ePrice').value) || 0,
+            stock: parseInt(document.getElementById('eStock').value, 10) || 0,
+            description: document.getElementById('eDesc').value.trim(),
+            pickup: document.getElementById('ePickup').checked,
+            pickupLocation: document.getElementById('ePickupLoc').value.trim(),
+            delivery: document.getElementById('eDelivery').checked,
+            deliveryFee: parseFloat(document.getElementById('eDelFee').value) || 0
+        };
+        const autoApprove = currentUser && currentUser.uid === KINDADY_STORE_ID;
+        const wasPending = !autoApprove && ((myProducts.find(x => x.id === editingId) || {}).status === 'pending'
+            || (myProducts.find(x => x.id === editingId) || {}).status === 'rejected');
+        data.status = (parseInt(document.getElementById('eStock').value, 10) || 0) > 0
+            ? (wasPending ? (myProducts.find(x => x.id === editingId) || {}).status : 'active')
+            : 'stockout';
+        if (!data.title || data.price <= 0) { showToast('Enter a title and valid price.', 'error'); return; }
+        if (!data.delivery && !data.pickup) { showToast('Enable pickup, delivery, or both.', 'error'); return; }
+        if (editingCats.length === 0) { showToast('Select at least one main category.', 'error'); return; }
+        const customCats = document.getElementById('eOtherCat').value.trim();
+        data.category = editingCats.find(k => k !== 'other') || editingCats[0];
+        data.categories = [...editingCats];
+        data.customCategory = customCats;
+        data.tags = editingCats.map(catLabel).concat(customCats ? customCats.split(',').map(t => t.trim()).filter(Boolean) : []);
+        try {
+            await db.collection('mall-products').doc(editingId).update(data);
+            const p = myProducts.find(x => x.id === editingId);
+            Object.assign(p, data);
+            closeEditor();
+            renderProducts();
+            showToast('Product updated ✓', 'success');
+        } catch (e) { console.error(e); showToast('Update failed.', 'error'); }
+    }
+
+    const ALL_STATUSES = ['processing', 'ready', 'shipped', 'completed', 'cancelled'];
+    const STATUS_LABELS = { processing: 'Processing', ready: 'Ready for pickup', shipped: 'Shipped', completed: 'Delivered', cancelled: 'Cancelled' };
+
+    function renderOrders() {
+        const list = document.getElementById('orderList');
+        if (!myOrders.length) {
+            list.innerHTML = `<div class="empty-state"><i class="fas fa-shipping-fast"></i><p>No orders yet. When someone buys, you'll see it here to fulfil.</p></div>`;
+            return;
+        }
+        list.innerHTML = myOrders.map(o => `
+            <div class="order-card">
+                <div class="order-head">
+                    <div>
+                        <div class="order-ref">#${escapeHtml(String(o.ref || o.id).slice(0, 18))}</div>
+                        <div class="order-date">${new Date(o.purchasedAt && o.purchasedAt.toDate ? o.purchasedAt.toDate() : Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                    </div>
+                    <select class="status-badge" onchange="setOrderStatus('${o.id}', this.value)" style="border:1px solid var(--line);padding:0.3rem 0.7rem;border-radius:30px;font-size:0.78rem;font-weight:600;">
+                        ${ALL_STATUSES.map(s => `<option value="${s}" ${o.orderStatus === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
+                    </select>
+                </div>
+                ${o.items.map(it => `
+                    <div class="order-item">
+                        <div class="oi-img">${it.image ? `<img src="${escapeHtml(it.image)}" alt="">` : `<i class="fas fa-box-open" style="color:#b7aad9;"></i>`}</div>
+                        <div style="flex:1;">
+                            <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(it.title)}</div>
+                            <div style="font-size:0.78rem;color:var(--ink-soft);">${it.qty} × ${formatGHS(it.price)}${it.fulfillment === 'delivery' ? ' · + ' + formatGHS(it.deliveryFee) + ' delivery' : ' · pickup'}</div>
+                        </div>
+                        <strong>${formatGHS((it.price * it.qty) + (it.fulfillment === 'delivery' ? (it.deliveryFee || 0) : 0))}</strong>
+                    </div>`).join('')}
+                <div class="order-meta">
+                    <span class="lab">Buyer contact</span><span>${escapeHtml(o.userPhone || '—')}</span>
+                    ${o.shipping ? `
+                        <span class="lab">Deliver to</span><span>${escapeHtml(o.shipping.name)} · ${escapeHtml(o.shipping.phone)}<br>${escapeHtml(o.shipping.address)}, ${escapeHtml(o.shipping.city)}, ${escapeHtml(o.shipping.region)}</span>` : ''}
+                    ${o.items && o.items.some(x => x.fulfillment === 'pickup') ? `<span class="lab">Pickup</span><span>${escapeHtml((o.items.find(x => x.fulfillment === 'pickup') || {}).pickupLocation || 'Arrange with buyer')}</span>` : ''}
+                    <span class="lab">Total</span><span><strong>${formatGHS(o.amount)}</strong></span>
+                    </div>
+                    ${(o.trace && o.trace.length) ? `
+                    <div class="order-trace">
+                        ${o.trace.map(t => `<div class="tr-step"><span class="tr-dot"></span><span class="tr-txt">${escapeHtml(STATUS_LABELS[t.status] || t.status)}</span><span class="tr-note">${escapeHtml(t.note || '')}</span></div>`).join('')}
+                    </div>` : ''}
+                </div>`).join('');
+    }
+
+    async function setOrderStatus(id, status) {
+        const o = myOrders.find(x => x.id === id);
+        if (!o) return;
+        try {
+            const trace = Array.isArray(o.trace) ? o.trace.slice() : [];
+            trace.push({ status: status, at: firebase.firestore.FieldValue.serverTimestamp(), note: 'Updated by seller' });
+            await db.collection('mall-orders').doc(id).update({ orderStatus: status, trace: trace, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+            o.orderStatus = status;
+            o.trace = trace;
+            renderStats();
+            // notify the buyer of the update
+            db.collection('notifications').add({
+                userId: o.userId || '_',
+                type: 'order_status',
+                title: 'Order update: ' + (STATUS_LABELS[status] || status),
+                body: 'Your order #' + String(o.ref || id).slice(0, 18) + ' from ' + (o.sellerName || 'the store') + ' is now ' + (STATUS_LABELS[status] || status) + '.',
+                orderId: id,
+                ref: o.paymentRef || o.ref || '',
+                read: false,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).catch(e => console.warn('Buyer notification failed:', e));
+            showToast('Order marked ' + (STATUS_LABELS[status] || status) + '.', 'success');
+            renderOrders();
+        } catch (e) { console.error(e); showToast('Update failed.', 'error'); }
+    }
+
+    function switchTab(tab) {
+        const idMap = { products: 'tProducts', orders: 'tOrders', settings: 'tStore' };
+        Object.keys(idMap).forEach(key => document.getElementById(idMap[key]).classList.toggle('active', key === tab));
+        document.getElementById('tabProducts').style.display = tab === 'products' ? '' : 'none';
+        document.getElementById('tabOrders').style.display = tab === 'orders' ? '' : 'none';
+        document.getElementById('tabSettings').style.display = tab === 'settings' ? '' : 'none';
+    }
+
+    function fillSettings() {
+        if (!myStore) return;
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        set('sName', myStore.storeName);
+        set('sCategory', myStore.category || 'other');
+        set('sOtherCat', myStore.customCategory);
+        set('sCity', myStore.city);
+        set('sPhone', myStore.phone);
+        set('sLocation', myStore.location);
+        set('sBio', myStore.bio);
+        set('sWebsite', myStore.website);
+        set('sInstagram', myStore.instagram);
+        set('sFacebook', myStore.facebook);
+        set('sTiktok', myStore.tiktok);
+        set('sX', myStore.x || myStore.twitter);
+        set('sWhatsapp', myStore.whatsapp);
+        toggleMOtherCat();
+        renderManageBranding();
+    }
+
+    let pendingMImg = { logo: null, banner: null };
+
+    function renderManageBranding() {
+        const logo = document.getElementById('mLogoSlot');
+        const banner = document.getElementById('mBannerSlot');
+        const logoRemoved = pendingMImg.logo && pendingMImg.logo.remove;
+        const bannerRemoved = pendingMImg.banner && pendingMImg.banner.remove;
+        if (pendingMImg.logo && !logoRemoved) logo.innerHTML = `<img src="${pendingMImg.logo.url}" alt="">`;
+        else if (!logoRemoved && myStore && myStore.logoUrl) logo.innerHTML = `<img src="${escapeHtml(myStore.logoUrl)}" alt="">`;
+        else logo.innerHTML = `<i class="fas fa-image"></i>`;
+        if (pendingMImg.banner && !bannerRemoved) banner.innerHTML = `<img src="${pendingMImg.banner.url}" alt="">`;
+        else if (!bannerRemoved && myStore && myStore.bannerUrl) banner.innerHTML = `<img src="${escapeHtml(myStore.bannerUrl)}" alt="">`;
+        else banner.innerHTML = `<i class="fas fa-image" style="margin-right:0.4rem;"></i> ${logoRemoved || bannerRemoved ? '' : 'Tap or click "Change banner" to upload'}`;
+        const lr = document.getElementById('mLogoRemoveBtn');
+        if (lr) lr.style.display = (pendingMImg.logo || (myStore && myStore.logoUrl)) && !logoRemoved ? '' : 'none';
+        const br = document.getElementById('mBannerRemoveBtn');
+        if (br) br.style.display = (pendingMImg.banner || (myStore && myStore.bannerUrl)) && !bannerRemoved ? '' : 'none';
+    }
+
+    function markRemoveImg(kind) {
+        pendingMImg[kind] = { remove: true };
+        renderManageBranding();
+    }
+
+    function pickManageImg(kind) {
+        const input = document.getElementById('mFileInput');
+        input.value = '';
+        input.onchange = () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { showToast('Please choose an image file.', 'error'); return; }
+            if (file.size > 5 * 1024 * 1024) { showToast('Image is too large (max 5MB).', 'error'); return; }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                pendingMImg[kind] = { file: file, url: e.target.result };
+                renderManageBranding();
+            };
+            reader.readAsDataURL(file);
+        };
+        input.click();
+    }
+
+    function renderPayout() {
+        const card = document.getElementById('payoutCard');
+        if (!myStore) return;
+        if (myStore.subaccountCode) {
+            const pd = (userData && userData.payoutDetails) || null;
+            const dest = pd
+                ? (pd.type === 'bank'
+                    ? 'Bank •••• ' + String(pd.accountNumber || '').slice(-4)
+                    : (pd.network || 'MoMo') + ' •••• ' + String(pd.phoneNumber || '').slice(-4))
+                : '';
+            card.innerHTML = `
+                <div style="display:flex;gap:0.7rem;align-items:center;">
+                    <div style="width:44px;height:44px;border-radius:50%;background:var(--success-bg);color:var(--success);display:grid;place-items:center;"><i class="fas fa-check"></i></div>
+                    <div style="flex:1;">
+                        <div style="font-weight:600;">Payouts active</div>
+                        <div style="font-size:0.82rem;color:var(--ink-soft);">${dest ? escapeHtml(dest) : 'Subaccount ' + escapeHtml(myStore.subaccountCode)} · sales settle to your MoMo/bank</div>
+                        <a class="btn btn-outline btn-sm" style="margin-top:0.4rem;" href="submit.html?setup=1"><i class="fas fa-edit"></i> Update payout details</a>
+                    </div>
+                </div>`;
+        } else {
+            const found = (userData && (userData.payoutDetails)) ? true : false;
+            const inner = found
+                ? `<div style="font-weight:600;">Review payout to activate</div>
+                   <div style="font-size:0.82rem;color:var(--ink-soft);">Your payout details on file are ready — just review and save.</div>`
+                : `<div style="font-weight:600;">Payouts not set up</div>
+                   <div style="font-size:0.82rem;color:var(--ink-soft);">Orders can still be placed but your money won't settle automatically.</div>`;
+            card.innerHTML = `
+                <div style="display:flex;gap:0.7rem;align-items:center;">
+                    <div style="width:44px;height:44px;border-radius:50%;background:${found ? 'var(--accent-soft)' : 'var(--danger-bg)'};color:${found ? 'var(--accent)' : 'var(--danger)'};display:grid;place-items:center;"><i class="fas fa-${found ? 'info' : 'exclamation'}"></i></div>
+                    <div>
+                        ${inner}
+                        <a class="btn btn-primary btn-sm" style="margin-top:0.4rem;" href="submit.html?setup=1"><i class="fas fa-edit"></i> ${found ? 'Review & activate' : 'Set up payouts'}</a>
+                    </div>
+                </div>`;
+        }
+    }
+
+    function buildCategorySelects() {
+        const opts = PLAZA_CATEGORIES.map(c => `<option value="${c.key}">${c.label}</option>`).join('');
+        document.getElementById('sCategory').innerHTML = opts;
+    }
+
+    function renderEditCatChips() {
+        const grid = document.getElementById('eCatChips');
+        if (!grid) return;
+        grid.innerHTML = PLAZA_CATEGORIES.map(c => `
+            <button type="button" class="cat-chip ${editingCats.includes(c.key) ? 'active' : ''}" data-key="${c.key}" onclick="toggleEditCat(this)">${c.label}</button>
+        `).join('');
+    }
+
+    function toggleEditCat(btn) {
+        const key = btn.dataset.key;
+        const i = editingCats.indexOf(key);
+        if (i === -1) editingCats.push(key); else editingCats.splice(i, 1);
+        renderEditCatChips();
+    }
+
+    function toggleMOtherCat() {
+        const wrap = document.getElementById('sOtherCatWrap');
+        if (wrap) wrap.style.display = document.getElementById('sCategory').value === 'other' ? '' : 'none';
+    }
+
+    function normalizeSocialUrl(value, platform) {
+        const raw = String(value || '').trim();
+        if (!raw) return '';
+        const hasProto = /^https?:\/\//i.test(raw);
+        const handle = raw.replace(/^@/, '').trim();
+        if (platform === 'website') return hasProto ? raw : `https://${raw.replace(/^\/+/, '')}`;
+        if (platform === 'instagram') return hasProto ? raw : `https://instagram.com/${handle}`;
+        if (platform === 'facebook') return hasProto ? raw : `https://facebook.com/${handle}`;
+        if (platform === 'tiktok') return hasProto ? raw : `https://tiktok.com/@${handle}`;
+        if (platform === 'x') return hasProto ? raw : `https://x.com/${handle}`;
+        if (platform === 'whatsapp') {
+            const digits = raw.replace(/[^\d]/g, '');
+            return digits ? `https://wa.me/${digits}` : '';
+        }
+        return raw;
+    }
+
+    async function saveSettings() {
+        const cat = document.getElementById('sCategory').value;
+        let customCategory = '';
+        if (cat === 'other') {
+            customCategory = document.getElementById('sOtherCat').value.trim();
+            if (!customCategory) { showToast('Specify your store category.', 'error'); return; }
+        }
+        const data = {
+            storeName: document.getElementById('sName').value.trim(),
+            category: cat,
+            customCategory: customCategory,
+            city: document.getElementById('sCity').value.trim(),
+            location: document.getElementById('sLocation').value.trim(),
+            bio: document.getElementById('sBio').value.trim(),
+            website: normalizeSocialUrl(document.getElementById('sWebsite').value, 'website'),
+            instagram: normalizeSocialUrl(document.getElementById('sInstagram').value, 'instagram'),
+            facebook: normalizeSocialUrl(document.getElementById('sFacebook').value, 'facebook'),
+            tiktok: normalizeSocialUrl(document.getElementById('sTiktok').value, 'tiktok'),
+            x: normalizeSocialUrl(document.getElementById('sX').value, 'x'),
+            whatsapp: normalizeSocialUrl(document.getElementById('sWhatsapp').value, 'whatsapp'),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        if (!data.storeName) { showToast('Store name is required.', 'error'); return; }
+        if (!data.location && cat !== 'digital') { showToast('Pickup / shop location is required.', 'error'); return; }
+        data.phone = document.getElementById('sPhone').value.trim();
+        const logoRemoved = pendingMImg.logo && pendingMImg.logo.remove;
+        const bannerRemoved = pendingMImg.banner && pendingMImg.banner.remove;
+        try {
+            if (pendingMImg.logo || pendingMImg.banner) {
+                const up = async (kind, wasRemoved) => {
+                    const p = pendingMImg[kind];
+                    if (!p) return myStore && myStore[kind + 'Url'] ? myStore[kind + 'Url'] : null;
+                    if (wasRemoved) return firebase.firestore.FieldValue.delete();
+                    return uploadToCloudinary(p.file);
+                };
+                data.logoUrl = await up('logo', logoRemoved);
+                data.bannerUrl = await up('banner', bannerRemoved);
+            }
+            await db.collection('mall-sellers').doc(currentUser.uid).update(data);
+            myStore = { ...myStore, ...data };
+            if (logoRemoved) delete myStore.logoUrl;
+            if (bannerRemoved) delete myStore.bannerUrl;
+            document.getElementById('dashName').textContent = data.storeName;
+            pendingMImg = { logo: null, banner: null };
+            renderManageBranding();
+            showToast('Store updated ✓', 'success');
+        } catch (e) { console.error(e); showToast('Save failed.', 'error'); }
+    }
+
+    </script>
+</body>
+</html>

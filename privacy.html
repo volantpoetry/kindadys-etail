@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Privacy Policy — Kindady's e-tail</title>
+    <meta name="description" content="How Kindady's e-tail collects, uses and protects your information.">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="images/kindady-logo.png">
+    <link rel="apple-touch-icon" href="icons/kindady-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Kindady's e-tail">
+    <meta property="og:title" content="Privacy Policy — Kindady's e-tail">
+    <meta property="og:description" content="How Kindady's e-tail collects, uses and protects your information.">
+    <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/privacy.html">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/privacy.html">
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="/">
+                <img src="images/kindady-logo.png" alt="Kindady's e-tail">
+            </a>
+            <div class="topbar-right">
+                <a class="btn btn-ghost btn-sm" href="/"><i class="fas fa-arrow-left"></i> Shop</a>
+                <button class="menu-toggle" id="menuToggle" aria-label="Menu"><i class="fas fa-bars"></i></button>
+                <nav class="nav-links" id="navLinks">
+                    <a href="/"><i class="fas fa-store"></i> Shop</a>
+                    <a href="about.html"><i class="fas fa-heart"></i> About Us</a>
+                    <a href="orders.html"><i class="fas fa-receipt"></i> My Orders</a>
+                    <a href="refund.html"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
+                    <a href="terms.html"><i class="fas fa-file-contract"></i> Terms</a>
+                    <a href="manage.html" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="container" style="max-width:820px;">
+        <section class="section">
+            <div class="section-head">
+                <h2>Privacy Policy</h2>
+                <p style="color:var(--ink-soft);">Last updated: 1 December 2026</p>
+            </div>
+
+            <div class="form-card" style="margin-top:0.5rem;">
+                <h3>1. Information we collect</h3>
+                <p>We collect the information needed to process and deliver your order: your name, email address, phone number, delivery address, order details and account information. Payment is handled by Paystack; we do not see or store your full card or Mobile Money credentials.</p>
+
+                <h3 style="margin-top:1.6rem;">2. How we use your information</h3>
+                <p>We use your information to process orders, arrange delivery or pickup, provide customer support, send order updates, prevent fraud, and improve our products and website.</p>
+
+                <h3 style="margin-top:1.6rem;">3. Sharing</h3>
+                <p>We share information only where needed to run the store, including with Paystack for payments, Firebase/Google for authentication and data storage, and delivery partners for fulfilment. We may also share information if required by law.</p>
+
+                <h3 style="margin-top:1.6rem;">4. Cookies and local storage</h3>
+                <p>We use browser storage for your cart, wishlist and sign-in session, and to keep the site working properly. You can clear this data in your browser settings, but doing so may remove your cart or sign you out.</p>
+
+                <h3 style="margin-top:1.6rem;">5. Retention and security</h3>
+                <p>We keep order records for as long as needed for accounting, support and legal purposes. We use reasonable technical and organisational measures to protect your information, but no online service can be completely secure.</p>
+
+                <h3 style="margin-top:1.6rem;">6. Your choices</h3>
+                <p>You may request access to, correction of, or deletion of your personal information by emailing <a href="mailto:kindadyetail@gmail.com">kindadyetail@gmail.com</a>. Some records may need to be kept for legal or accounting reasons.</p>
+
+                <h3 style="margin-top:1.6rem;">7. Children</h3>
+                <p>Our store is not intended for children under 13, and we do not knowingly collect their personal information.</p>
+
+                <h3 style="margin-top:1.6rem;">8. Changes</h3>
+                <p>We may update this policy from time to time. The latest version will always be posted on this page.</p>
+            </div>
+        </section>
+    </div>
+
+    <footer class="site-footer">
+        <div class="foot-inner">
+            <div class="foot-col foot-brand">
+                <div class="fb-logo">
+                    <img src="images/kindady-logo.png" alt="Kindady's e-tail">
+                    <span>Kindady's e-tail</span>
+                </div>
+                <p>Thoughtfully curated beauty, fashion, accessories and everyday essentials — delivered across Ghana or ready for pickup.</p>
+                <div class="foot-socials" id="footSocials"></div>
+            </div>
+            <div class="foot-col">
+                <h4>Customer Care</h4>
+                <a href="/">Shop</a>
+                <a href="about.html">About Us</a>
+                <a href="orders.html">My Orders</a>
+                <a href="refund.html">Refunds &amp; Returns</a>
+                <a href="terms.html">Terms</a>
+                <a href="mailto:kindadyetail@gmail.com">Email Us</a>
+            </div>
+        </div>
+        <div class="foot-copy">© <span id="copyright-year">2026</span> Kindady's e-tail · Powered by <a href="https://volantapex.vercel.app" target="_blank" rel="noopener">Volant Apex Digital</a></div>
+    </footer>
+
+    <script>
+    (function () {
+        const toggle = document.getElementById('menuToggle');
+        const links = document.getElementById('navLinks');
+        if (toggle && links) {
+            toggle.addEventListener('click', function (event) {
+                event.stopPropagation();
+                const open = links.classList.toggle('open');
+                toggle.innerHTML = open ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+            });
+        }
+        const year = document.getElementById('copyright-year');
+        if (year) year.textContent = new Date().getFullYear();
+    })();
+    </script>
+</body>
+</html>

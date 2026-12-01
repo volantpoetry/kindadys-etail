@@ -1,0 +1,23 @@
+{
+  "functions": {
+    "api/ssr.js": {
+      "memory": 1024,
+      "maxDuration": 10,
+      "includeFiles": "index.html"
+    },
+    "api/kindady-etail.js": {
+      "memory": 1024,
+      "maxDuration": 10,
+      "includeFiles": "index.html"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/ssr" },
+    { "source": "/kindady-etail", "destination": "/api/ssr" },
+    { "source": "/kindady-etail/", "destination": "/api/ssr" }
+  ],
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/store.html", "destination": "/", "permanent": true }
+  ]
+}

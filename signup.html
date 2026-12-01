@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Create Account — Kindady's e-tail</title>
+    <meta name="description" content="Create your Kindady's e-tail account.">
+  <script>
+    // Simple console blocker - production only
+    (function() {
+        if (window.location.hostname.includes('localhost') || 
+            window.location.hostname.includes('127.0.0.1')) {
+            return; // Allow in development
+        }
+        
+        // Block all console methods
+        var methods = ['log', 'info', 'warn', 'error', 'debug', 'trace', 'table', 'group', 'groupEnd', 'dir'];
+        methods.forEach(function(m) {
+            console[m] = function() {};
+            try {
+                Object.defineProperty(console, m, { configurable: false, writable: false });
+            } catch(e) {}
+        });
+        
+        window.onerror = function() { return true; };
+        window.onunhandledrejection = function() { return true; };
+    })();
+</script>
+
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    <link rel="icon" type="image/png" href="images/kindady-logo.png">
+    <link rel="apple-touch-icon" href="icons/kindady-icon.png">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(145deg, #f6f4fc 0%, #edebf5 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      margin: 0;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 40px;
+      padding: 2.5rem 2.2rem;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 
+        0 30px 60px -20px rgba(0,0,0,0.25),
+        0 8px 24px rgba(0,0,0,0.04),
+        inset 0 1px 0 rgba(255,255,255,0.6);
+      border: 1px solid rgba(255,255,255,0.3);
+      transition: all 0.2s ease;
+    }
+
+    .platform-badge {
+      display: inline-block;
+      padding: 0.45rem 1.2rem;
+      border-radius: 60px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      background: #4b2aad;
+      color: white;
+      margin-bottom: 1.2rem;
+      box-shadow: 0 4px 8px rgba(75, 42, 173, 0.15);
+    }
+    .platform-badge.poetry { background: linear-gradient(135deg, #4b2aad, #7a4fdb); }
+    .platform-badge.reads { background: linear-gradient(135deg, #d4a574, #c9944d); }
+    .platform-badge.foundry { background: linear-gradient(135deg, #2c3e50, #4a627a); }
+    .platform-badge.mall { background: linear-gradient(135deg, #4b2aad, #f59e0b); }
+
+    .back-link {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      color: #4b2aad;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 0.8rem;
+      transition: 0.15s;
+    }
+    .back-link i { font-size: 0.8rem; }
+    .back-link:hover { color: #2f1b6b; text-decoration: underline; }
+
+    .breadcrumb {
+      display: none;
+      font-size: 0.8rem;
+      color: #8a8a9a;
+      margin-bottom: 1.2rem;
+      align-items: center;
+      gap: 6px;
+    }
+    .breadcrumb a {
+      color: #4b2aad;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .breadcrumb a:hover { text-decoration: underline; }
+
+    h2 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1d1a2b;
+      margin: 0.2rem 0 0.2rem;
+    }
+    .subtitle {
+      color: #6b677a;
+      font-size: 0.95rem;
+      margin-bottom: 2rem;
+      font-weight: 400;
+      border-left: 3px solid #4b2aad;
+      padding-left: 0.8rem;
+      background: rgba(75, 42, 173, 0.02);
+      border-radius: 0 4px 4px 0;
+    }
+
+    .google-btn {
+      width: 100%;
+      padding: 0.9rem;
+      border: 2px solid #e4e0ed;
+      border-radius: 40px;
+      background: white;
+      color: #1d1a2b;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: 'Inter', sans-serif;
+      margin-bottom: 1.2rem;
+    }
+    .google-btn:hover:not(:disabled) {
+      background: #f8f7fc;
+      border-color: #4b2aad;
+      transform: scale(1.01);
+      box-shadow: 0 4px 12px rgba(75, 42, 173, 0.1);
+    }
+    .google-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+    .google-btn i {
+      font-size: 1.2rem;
+      color: #4285f4;
+    }
+    .google-btn .google-text {
+      color: #1d1a2b;
+    }
+
+    .divider-text {
+      text-align: center;
+      margin: 1rem 0 1.2rem;
+      color: #bfbad0;
+      font-size: 0.8rem;
+      letter-spacing: 0.3px;
+      position: relative;
+    }
+    .divider-text::before,
+    .divider-text::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 30%;
+      height: 1px;
+      background: #e4e0ed;
+    }
+    .divider-text::before { left: 0; }
+    .divider-text::after { right: 0; }
+
+    form label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #2b263b;
+      margin: 1.4rem 0 0.35rem;
+      letter-spacing: 0.2px;
+    }
+    label:first-of-type { margin-top: 0; }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      border: 1.5px solid #e4e0ed;
+      border-radius: 18px;
+      font-size: 0.95rem;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(4px);
+      transition: 0.2s;
+      font-family: 'Inter', sans-serif;
+      color: #1d1a2b;
+      outline: none;
+    }
+    input:focus {
+      border-color: #4b2aad;
+      box-shadow: 0 0 0 4px rgba(75, 42, 173, 0.08);
+      background: white;
+    }
+    input::placeholder {
+      color: #b2adc4;
+      font-weight: 400;
+    }
+    input:disabled {
+      opacity: 0.7;
+      background: #f5f3fa;
+      cursor: not-allowed;
+    }
+
+    .password-wrapper {
+      position: relative;
+      width: 100%;
+    }
+    .password-eye {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 1.1rem;
+      user-select: none;
+      color: #9a94af;
+      padding: 4px 6px;
+      border-radius: 30px;
+      transition: 0.15s;
+      line-height: 1;
+    }
+    .password-eye:hover { background: rgba(75, 42, 173, 0.06); color: #4b2aad; }
+    .password-eye.showing { color: #4b2aad; background: rgba(75, 42, 173, 0.08); }
+
+    .password-strength {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 40px;
+      display: none;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    .password-strength.show { display: inline-block; }
+    .password-strength.weak { background: #fdeded; color: #b33c3c; }
+    .password-strength.medium { background: #fff4e5; color: #b45b1a; }
+    .password-strength.strong { background: #eaf6ed; color: #1f6b44; }
+
+    .field-hint {
+      font-size: 0.75rem;
+      color: #9a94af;
+      margin-top: 0.3rem;
+      padding-left: 0.3rem;
+      letter-spacing: 0.1px;
+    }
+
+    .recaptcha-container {
+      display: flex;
+      justify-content: center;
+      margin: 1.2rem 0 0.5rem;
+    }
+    .recaptcha-container > div {
+      transform: scale(0.95);
+      transform-origin: center;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 0.95rem;
+      margin-top: 1.2rem;
+      border: none;
+      border-radius: 40px;
+      background: #4b2aad;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 8px 18px rgba(75, 42, 173, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: 'Inter', sans-serif;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #3a1f85;
+      transform: scale(1.01);
+      box-shadow: 0 10px 24px rgba(75, 42, 173, 0.25);
+    }
+    .btn-primary:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .status {
+      margin-top: 1.2rem;
+      padding: 0.8rem 1rem;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      display: none;
+      font-weight: 500;
+      background: #f5f3fa;
+      border: 1px solid transparent;
+    }
+    .status.show { display: block; }
+    .status.success {
+      background: #eaf6ed;
+      color: #1f6b44;
+      border-color: #b7dfc9;
+    }
+    .status.error {
+      background: #fdeded;
+      color: #b33c3c;
+      border-color: #f5d0d0;
+    }
+    .status.info {
+      background: #e8edfd;
+      color: #2a4a9e;
+      border-color: #c8d4f5;
+    }
+
+    .account-check {
+      background: rgba(245, 242, 252, 0.5);
+      backdrop-filter: blur(4px);
+      padding: 1rem 1rem;
+      border-radius: 30px;
+      margin-top: 1.8rem;
+      text-align: center;
+      font-size: 0.9rem;
+      border: 1px solid rgba(75, 42, 173, 0.04);
+    }
+    .account-check a {
+      color: #4b2aad;
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1.5px dotted transparent;
+      transition: 0.1s;
+    }
+    .account-check a:hover { border-bottom-color: #4b2aad; }
+
+    .links {
+      text-align: center;
+      margin-top: 1.2rem;
+    }
+    .links small {
+      color: #b2adc4;
+      font-size: 0.7rem;
+      letter-spacing: 0.2px;
+      line-height: 1.5;
+      display: block;
+    }
+
+    .loading-spinner { display: none; }
+    .spinner {
+      border: 2.5px solid rgba(255,255,255,0.2);
+      border-top: 2.5px solid white;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    @media (max-width: 500px) {
+      .container { padding: 1.8rem 1.4rem; border-radius: 28px; }
+      h2 { font-size: 1.6rem; }
+      .platform-badge { font-size: 0.65rem; padding: 0.3rem 1rem; }
+      .recaptcha-container > div { transform: scale(0.8); }
+    }
+
+    .breadcrumb {
+      display: none !important;
+    }
+    .back-link {
+      display: none !important;
+    }
+
+    /* ===== GOOGLE SIGN-IN BUTTON - DEEP COLORS ALWAYS, LIGHTER ON HOVER ===== */
+.google-btn {
+  width: 100%;
+  padding: 0.9rem;
+  border: none;
+  border-radius: 40px;
+  background: #ffffff;
+  color: #1d1a2b;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: 'Inter', sans-serif;
+  margin-bottom: 1.2rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  position: relative;
+  border: 2px solid #e4e0ed;
+}
+
+/* ===== GOOGLE COLORED BORDER - DEEP & ALWAYS VISIBLE ===== */
+.google-btn::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 42px;
+  padding: 2px;
+  background: linear-gradient(135deg, #4285f4, #ea4335, #fbbc05, #34a853);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+/* ===== HOVER - LIGHTER COLORS ===== */
+.google-btn:hover:not(:disabled)::before {
+  opacity: 0.4;
+}
+
+.google-btn:hover:not(:disabled) {
+  background: #f8f7fc;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(66, 133, 244, 0.2);
+}
+
+.google-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* ===== GOOGLE ICON - ALWAYS COLORED ===== */
+.google-btn i {
+  font-size: 1.3rem;
+  color: #4285f4;
+  background: white;
+  border-radius: 50%;
+  padding: 2px;
+}
+
+.google-btn .google-text {
+  color: #1d1a2b;
+  font-weight: 600;
+}
+
+.google-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.google-btn:disabled::before {
+  opacity: 0.3;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 500px) {
+  .google-btn {
+    padding: 0.8rem;
+    font-size: 0.9rem;
+  }
+  
+  .google-btn i {
+    font-size: 1.1rem;
+  }
+}
+  </style>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Kindady's e-tail">
+    <meta property="og:title" content="Create Account — Kindady's e-tail">
+    <meta property="og:description" content="Create your Kindady's e-tail account.">
+    <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/signup.html">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/signup.html">
+</head>
+<body>
+<div class="container">
+
+  <a href="#" id="backLink" class="back-link"><i class="fas fa-arrow-left"></i> Back</a>
+
+  <div class="platform-badge" id="platformBadge">Kindady's e-tail</div>
+
+  <div class="breadcrumb" id="breadcrumb">
+    <a href="#" id="breadcrumbHome">Home</a>
+    <span>›</span>
+    <span>Create Account</span>
+  </div>
+
+  <h2>Create account</h2>
+  <p class="subtitle">Create your account to shop &amp; sell</p>
+
+  <button id="googleSignUpBtn" class="google-btn">
+    <i class="fab fa-google"></i>
+    <span class="google-text">Sign up with Google</span>
+  </button>
+
+  <div class="divider-text">or sign up with email</div>
+
+  <form id="signup-form" class="auth-form">
+    <input type="hidden" id="signup-username-hidden">
+    
+    <label for="signup-email">Email address</label>
+    <input type="email" id="signup-email" placeholder="you@example.com" 
+           required autocomplete="email">
+    <div class="field-hint">We'll send a verification link</div>
+
+    <div id="password-section">
+      <label for="signup-password">Password</label>
+      <div class="password-wrapper">
+        <input type="password" id="signup-password" placeholder="Create a strong password" 
+               autocomplete="new-password">
+        <span id="toggle-password" class="password-eye"><i class="far fa-eye"></i></span>
+      </div>
+      <div class="password-strength" id="passwordStrength"></div>
+      <div class="field-hint">8+ characters with letters &amp; numbers recommended</div>
+    </div>
+
+    <div class="recaptcha-container">
+      <div class="g-recaptcha" data-sitekey="6LfEe3wtAAAAACMvQc1vCwhgMtwvrH562PtKuXTU" data-callback="onRecaptchaSuccess"></div>
+    </div>
+
+    <button type="submit" class="btn-primary" id="signup-button" disabled>
+      <span class="loading-spinner" id="spinner"><span class="spinner"></span></span>
+      <span id="buttonText">Create Account</span>
+    </button>
+  </form>
+
+  <div id="signup-status" class="status"></div>
+
+  <div class="account-check">
+    <span>Already have an account? </span>
+    <a href="#" id="goToLogin">Sign in</a>
+  </div>
+
+  <div class="links">
+    <small>By creating an account, you agree to our Terms of Service and Privacy Policy</small>
+  </div>
+</div>
+
+<script>
+  let recaptchaVerified = false;
+  
+  function onRecaptchaSuccess() {
+    recaptchaVerified = true;
+    const signupButton = document.getElementById('signup-button');
+    signupButton.disabled = false;
+  }
+  
+  function onRecaptchaExpired() {
+    recaptchaVerified = false;
+    const signupButton = document.getElementById('signup-button');
+    signupButton.disabled = true;
+    const statusEl = document.getElementById('signup-status');
+    window.showStatus('⚠️ reCAPTCHA expired. Please verify again.', 'info');
+  }
+
+  window.showStatus = function(message, type = 'error') {
+    const statusEl = document.getElementById('signup-status');
+    statusEl.textContent = message;
+    statusEl.className = `status show ${type}`;
+  };
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth,
+    createUserWithEmailAndPassword,
+    sendEmailVerification,
+    signOut,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithRedirect,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    setDoc,
+    getDoc,
+    collection,
+    query,
+    where,
+    getDocs,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC4DHI8aBVY4JjTvJ-r-TGIDPsewtEWxzU",
+    authDomain: "silent-depth.firebaseapp.com",
+    projectId: "silent-depth",
+    storageBucket: "silent-depth.firebasestorage.app",
+    messagingSenderId: "78008755450",
+    appId: "1:78008755450:web:3fd0f0f298a08820935543",
+    measurementId: "G-WSWDCB7KD8"
+  };
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const platform = urlParams.get('platform') || 'mall';
+  const redirectUrl = urlParams.get('redirect');
+  const isGoogleSignUp = urlParams.get('googleSignUp') === 'true';
+  const suggestedUsername = urlParams.get('suggestedUsername') || '';
+
+  const platformConfig = {
+    mall: { name: "Kindady's e-tail", badge: 'mall', homeUrl: '/', color: '#f59e0b' }
+  };
+  const currentPlatform = platformConfig.mall;
+
+  document.getElementById('platformBadge').textContent = currentPlatform.name;
+  document.getElementById('platformBadge').classList.add(currentPlatform.badge);
+
+  const backLink = document.getElementById('backLink');
+  const breadcrumbHome = document.getElementById('breadcrumbHome');
+  if (redirectUrl) {
+    backLink.href = redirectUrl;
+    backLink.style.display = 'inline-flex';
+    breadcrumbHome.href = redirectUrl;
+    document.getElementById('breadcrumb').style.display = 'flex';
+  }
+
+  const signupForm = document.getElementById('signup-form');
+  const signupButton = document.getElementById('signup-button');
+  const statusEl = document.getElementById('signup-status');
+  const passwordInput = document.getElementById('signup-password');
+  const togglePassword = document.getElementById('toggle-password');
+  const passwordStrength = document.getElementById('passwordStrength');
+  const goToLogin = document.getElementById('goToLogin');
+  const spinner = document.getElementById('spinner');
+  const buttonText = document.getElementById('buttonText');
+  const emailInput = document.getElementById('signup-email');
+  const googleSignUpBtn = document.getElementById('googleSignUpBtn');
+  const usernameHidden = document.getElementById('signup-username-hidden');
+  const passwordSection = document.getElementById('password-section');
+
+  let isGoogleSignUpSubmission = false;
+
+  function showStatus(message, type = 'error') {
+    statusEl.textContent = message;
+    statusEl.className = `status show ${type}`;
+  }
+
+  // ============================================================
+  // ====== GET THE CORRECT RETURN URL ======
+  // ============================================================
+  
+  function getReturnUrl() {
+    let returnUrl = redirectUrl;
+    
+    if (returnUrl) {
+      try {
+        returnUrl = decodeURIComponent(returnUrl);
+        if (returnUrl.startsWith('/') || returnUrl.startsWith('../')) {
+          const excludePages = ['login', 'signup', 'verify', 'reset', 'check-verification'];
+          if (!excludePages.some(page => returnUrl.includes(page))) {
+            console.log('✅ Using redirect URL from query param:', returnUrl);
+            return returnUrl;
+          }
+        }
+      } catch (e) {}
+    }
+    
+    let storedUrl = sessionStorage.getItem('returnUrl') || sessionStorage.getItem('preLoginPage');
+    if (storedUrl && storedUrl !== 'null' && storedUrl !== 'undefined') {
+      try {
+        storedUrl = decodeURIComponent(storedUrl);
+        const excludePages = ['login', 'signup', 'verify', 'reset', 'check-verification'];
+        if (!excludePages.some(page => storedUrl.includes(page))) {
+          console.log('✅ Using stored return URL:', storedUrl);
+          return storedUrl;
+        }
+      } catch (e) {}
+    }
+    
+    const referrer = document.referrer;
+    if (referrer && !referrer.includes('login') && !referrer.includes('signup')) {
+      try {
+        const url = new URL(referrer);
+        const path = url.pathname + url.search;
+        if (path && path !== '/') {
+          console.log('✅ Using referrer URL:', path);
+          return path;
+        }
+      } catch (e) {}
+    }
+    
+    console.log('ℹ️ Using default home URL:', currentPlatform.homeUrl);
+    return currentPlatform.homeUrl;
+  }
+
+  // ============================================================
+  // ====== REDIRECT AFTER SIGNUP ======
+  // ============================================================
+  
+  function redirectAfterSignup() {
+    const returnUrl = getReturnUrl();
+    
+    sessionStorage.removeItem('returnUrl');
+    sessionStorage.removeItem('preLoginPage');
+    localStorage.removeItem('returnUrl');
+    sessionStorage.removeItem('googleSignUpData');
+    
+    console.log('🔄 Redirecting to:', returnUrl);
+    
+    setTimeout(() => {
+      window.location.href = returnUrl;
+    }, 500);
+  }
+
+  // ============================================================
+  // ====== UNIQUE USERNAME GENERATOR ======
+  // ============================================================
+  
+  async function isUsernameTaken(username) {
+    if (!username || username.length < 3) return false;
+    try {
+      const q = query(collection(db, 'users'), where('username', '==', username));
+      const querySnap = await getDocs(q);
+      return !querySnap.empty;
+    } catch (err) {
+      console.error('Error checking username:', err);
+      return false;
+    }
+  }
+
+  async function generateUniqueUsername(baseName) {
+    if (!baseName || baseName.length < 3) {
+      baseName = 'user';
+    }
+    
+    let clean = baseName
+      .replace(/\s/g, '_')
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '')
+      .substring(0, 11);
+    
+    if (!clean || clean.length < 3) {
+      clean = 'user_' + Math.random().toString(36).substring(2, 6);
+    }
+    
+    const taken = await isUsernameTaken(clean);
+    if (!taken) {
+      return clean;
+    }
+    
+    let counter = 1;
+    let newUsername;
+    do {
+      const suffix = counter.toString();
+      const maxLen = 11 - suffix.length;
+      const base = clean.substring(0, maxLen);
+      newUsername = base + suffix;
+      counter++;
+      if (counter > 100) break;
+    } while (await isUsernameTaken(newUsername));
+    
+    return newUsername || clean + '_' + Date.now().toString(36);
+  }
+
+  // ============================================================
+  // ====== CHECK FOR GOOGLE SIGN-UP DATA ======
+  // ============================================================
+  
+  if (isGoogleSignUp) {
+    const googleData = sessionStorage.getItem('googleSignUpData');
+    if (googleData) {
+      try {
+        const data = JSON.parse(googleData);
+        if (data.email) {
+          emailInput.value = data.email;
+          emailInput.disabled = true;
+          passwordSection.style.display = 'none';
+          
+          let username = suggestedUsername;
+          if (!username && data.displayName) {
+            username = data.displayName
+              .replace(/\s/g, '_')
+              .toLowerCase()
+              .replace(/[^a-z0-9_]/g, '')
+              .substring(0, 11);
+          }
+          if (!username || username.length < 3) {
+            username = 'user';
+          }
+          
+          generateUniqueUsername(username).then(uniqueUsername => {
+            usernameHidden.value = uniqueUsername;
+            showStatus('📝 Username "' + uniqueUsername + '" generated for you.', 'info');
+            
+            isGoogleSignUpSubmission = true;
+            setTimeout(() => {
+              signupForm.dispatchEvent(new Event('submit'));
+            }, 500);
+          });
+          
+          showStatus('📝 Complete your registration with Google account', 'info');
+        }
+      } catch (e) {
+        console.error('Error parsing Google data:', e);
+      }
+    }
+  }
+
+  passwordInput.addEventListener('input', () => {
+    const pwd = passwordInput.value;
+    let strength = 'weak';
+    let message = 'Weak password';
+
+    if (pwd.length >= 8) {
+      if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd) && /[0-9]/.test(pwd)) {
+        strength = 'strong';
+        message = '✅ Strong password';
+      } else if (/[a-z]/.test(pwd) && /[0-9]/.test(pwd)) {
+        strength = 'medium';
+        message = '⚠️ Medium strength';
+      } else if (pwd.length >= 10) {
+        strength = 'medium';
+        message = '⚠️ Medium strength';
+      }
+    }
+    if (pwd.length > 0) {
+      passwordStrength.textContent = message;
+      passwordStrength.className = `password-strength show ${strength}`;
+    } else {
+      passwordStrength.classList.remove('show');
+    }
+  });
+
+  togglePassword.addEventListener("click", () => {
+    const isPassword = passwordInput.type === "password";
+    passwordInput.type = isPassword ? "text" : "password";
+    togglePassword.classList.toggle("showing", isPassword);
+    togglePassword.innerHTML = isPassword ? '<i class="fas fa-eye-slash"></i>' : '<i class="far fa-eye"></i>';
+  });
+
+  goToLogin.addEventListener('click', (e) => {
+    e.preventDefault();
+    sessionStorage.removeItem('googleSignUpData');
+    const params = new URLSearchParams();
+    params.append('platform', platform);
+    if (redirectUrl) params.append('redirect', redirectUrl);
+    window.location.href = `login.html?${params.toString()}`;
+  });
+
+  // ============================================================
+  // ====== GOOGLE SIGN-UP HANDLER ======
+  // ============================================================
+  
+  async function signUpWithGoogle() {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    
+    googleSignUpBtn.disabled = true;
+    googleSignUpBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
+    
+    try {
+      showStatus('Connecting to Google...', 'info');
+      
+      let result;
+      try {
+        result = await signInWithPopup(auth, provider);
+      } catch (popupError) {
+        if (popupError.code === 'auth/popup-blocked' || 
+            popupError.code === 'auth/popup-closed-by-user' ||
+            popupError.code === 'auth/cancelled-popup-request') {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        throw popupError;
+      }
+      
+      const user = result.user;
+      
+      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      
+      if (userDoc.exists()) {
+        showStatus('⚠️ Account already exists. Please sign in.', 'info');
+        await signOut(auth);
+        
+        setTimeout(() => {
+          const params = new URLSearchParams();
+          params.append('platform', platform);
+          if (redirectUrl) params.append('redirect', redirectUrl);
+          window.location.href = `login.html?${params.toString()}`;
+        }, 1500);
+        return;
+      }
+      
+      let baseUsername = user.displayName || 'user';
+      let clean = baseUsername
+        .replace(/\s/g, '_')
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '')
+        .substring(0, 11);
+      
+      if (!clean || clean.length < 3) {
+        clean = 'user';
+      }
+      
+      const uniqueUsername = await generateUniqueUsername(clean);
+      
+      emailInput.value = user.email || '';
+      emailInput.disabled = true;
+      usernameHidden.value = uniqueUsername;
+      passwordSection.style.display = 'none';
+      
+      sessionStorage.setItem('googleSignUpData', JSON.stringify({
+        email: user.email,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+        uid: user.uid,
+        username: uniqueUsername
+      }));
+      
+      showStatus('📝 Username "' + uniqueUsername + '" assigned. Creating account...', 'info');
+      
+      isGoogleSignUpSubmission = true;
+      setTimeout(() => {
+        signupForm.dispatchEvent(new Event('submit'));
+      }, 1000);
+      
+    } catch (error) {
+      console.error('Google Sign-Up error:', error);
+      
+      if (error.code === 'auth/account-exists-with-different-credential') {
+        showStatus('An account already exists with this email. Please sign in.', 'info');
+        setTimeout(() => {
+          const params = new URLSearchParams();
+          params.append('platform', platform);
+          if (redirectUrl) params.append('redirect', redirectUrl);
+          window.location.href = `login.html?${params.toString()}`;
+        }, 1500);
+      } else {
+        showStatus('Google sign-up failed. Please try again or use email.', 'error');
+      }
+      
+      googleSignUpBtn.disabled = false;
+      googleSignUpBtn.innerHTML = '<i class="fab fa-google"></i><span class="google-text">Sign up with Google</span>';
+      isGoogleSignUpSubmission = false;
+    }
+  }
+
+  googleSignUpBtn.addEventListener('click', signUpWithGoogle);
+
+  // ============================================================
+  // ====== EMAIL SIGNUP ======
+  // ============================================================
+  
+  signupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const googleData = sessionStorage.getItem('googleSignUpData');
+    const isGoogleUser = googleData && emailInput.disabled === true;
+
+    if (!isGoogleUser && !recaptchaVerified) {
+      showStatus('⚠️ Please complete the reCAPTCHA verification.', 'error');
+      return;
+    }
+
+    const email = emailInput.value;
+    const password = passwordInput.value;
+
+    signupButton.disabled = true;
+    spinner.style.display = 'inline';
+    buttonText.textContent = 'Creating account…';
+
+    try {
+      let user;
+      
+      if (isGoogleUser && googleData) {
+        const data = JSON.parse(googleData);
+        user = auth.currentUser;
+        
+        if (!user) {
+          showStatus('❌ Google session expired. Please try again.', 'error');
+          signupButton.disabled = false;
+          spinner.style.display = 'none';
+          buttonText.textContent = 'Create Account';
+          isGoogleSignUpSubmission = false;
+          return;
+        }
+        
+        let username = usernameHidden.value || data.username;
+        if (!username || username.length < 3) {
+          username = await generateUniqueUsername(data.displayName || 'user');
+        }
+        
+        const isTaken = await isUsernameTaken(username);
+        if (isTaken) {
+          username = await generateUniqueUsername(data.displayName || 'user');
+        }
+        
+        await setDoc(doc(db, 'users', user.uid), {
+          username: username,
+          email: email,
+          displayName: data.displayName || username,
+          photoURL: data.photoURL || '',
+          createdAt: serverTimestamp(),
+          platform: platform,
+          emailVerified: user.emailVerified,
+          authProvider: 'google',
+          lastLogin: serverTimestamp()
+        });
+        
+        sessionStorage.removeItem('googleSignUpData');
+        showStatus('✅ Account created with Google! Redirecting…', 'success');
+        
+        // ✅ SUCCESS - Redirect back
+        redirectAfterSignup();
+        return;
+        
+      } else {
+        // Email signup
+        if (!password || password.length < 6) {
+          showStatus('❌ Password must be at least 6 characters.', 'error');
+          signupButton.disabled = false;
+          spinner.style.display = 'none';
+          buttonText.textContent = 'Create Account';
+          return;
+        }
+        
+        const emailQuery = query(collection(db, 'users'), where('email', '==', email));
+        const emailSnap = await getDocs(emailQuery);
+        if (!emailSnap.empty) {
+          showStatus('❌ Email already registered');
+          signupButton.disabled = false;
+          spinner.style.display = 'none';
+          buttonText.textContent = 'Create Account';
+          return;
+        }
+
+        let baseUsername = email.split('@')[0];
+        if (!baseUsername || baseUsername.length < 3) {
+          baseUsername = 'user';
+        }
+        const username = await generateUniqueUsername(baseUsername);
+
+        const userCred = await createUserWithEmailAndPassword(auth, email, password);
+        user = userCred.user;
+
+        await sendEmailVerification(user);
+
+        await setDoc(doc(db, 'users', user.uid), {
+          username: username,
+          email: email,
+          createdAt: serverTimestamp(),
+          platform: platform,
+          emailVerified: false,
+          authProvider: 'email'
+        });
+
+        showStatus('✅ Account created! Verification email sent. Redirecting…', 'success');
+
+        const verifyParams = new URLSearchParams();
+        verifyParams.append('email', email);
+        verifyParams.append('platform', platform);
+        if (redirectUrl) verifyParams.append('redirect', redirectUrl);
+
+        await signOut(auth);
+
+        setTimeout(() => {
+          window.location.href = `verify-email.html?${verifyParams.toString()}`;
+        }, 2000);
+        return;
+      }
+
+    } catch (err) {
+      console.error('Signup error:', err);
+      let errorMsg = '❌ ' + err.message;
+      if (err.code === 'auth/email-already-in-use') errorMsg = '❌ Email already registered';
+      else if (err.code === 'auth/weak-password') errorMsg = '❌ Password should be at least 6 characters';
+      else if (err.code === 'auth/invalid-email') errorMsg = '❌ Invalid email address';
+      showStatus(errorMsg);
+      signupButton.disabled = false;
+      spinner.style.display = 'none';
+      buttonText.textContent = 'Create Account';
+      isGoogleSignUpSubmission = false;
+    }
+  });
+
+  onAuthStateChanged(auth, (user) => {
+    if (user && emailInput.disabled && sessionStorage.getItem('googleSignUpData')) {
+      // User is authenticated with Google, but not yet in Firestore
+    }
+  });
+
+</script>
+</body>
+</html>

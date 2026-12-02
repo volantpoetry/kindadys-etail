@@ -27,12 +27,12 @@
       "destination": "/api/ssr"
     },
     {
-      "source": "/details/:path*",
-      "destination": "/details.html"
+      "source": "/details",
+      "destination": "/api/ssr?route=details"
     },
     {
-      "source": "/details",
-      "destination": "/details.html"
+      "source": "/details/:path*",
+      "destination": "/api/ssr?route=details"
     }
   ],
   "redirects": [
@@ -49,11 +49,6 @@
     {
       "source": "/about.html",
       "destination": "/about",
-      "permanent": true
-    },
-    {
-      "source": "/details.html",
-      "destination": "/details",
       "permanent": true
     },
     {

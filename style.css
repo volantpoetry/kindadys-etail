@@ -1561,6 +1561,6 @@ input, select, textarea { font-family: inherit; font-size: 0.95rem; }
 .nav-login-link{display:inline-flex;align-items:center;padding:.45rem .9rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--primary);font-weight:700;font-size:.82rem;white-space:nowrap}
 
 .about-story-card{padding:2rem;border-radius:20px}
-.about-lead{font-family:'Playfair Display',Georgia,serif;font-size:1.35rem;line-height:1.7;color:var(--ink);margin:0}
+.about-lead{font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:1.05rem;line-height:1.9;color:var(--ink);margin:0}
 .about-body{margin-top:1.2rem;font-size:1rem;line-height:1.9;color:var(--ink-soft);max-width:62ch}
-@media(max-width:720px){.about-story-card{padding:1.35rem}.about-lead{font-size:1.18rem;line-height:1.65}.about-body{font-size:.96rem;line-height:1.8}}
+@media(max-width:720px){.about-story-card{padding:1.35rem}.about-lead{font-size:1rem;line-height:1.8}.about-body{font-size:.96rem;line-height:1.8}}

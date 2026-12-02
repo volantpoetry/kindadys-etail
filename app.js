@@ -556,9 +556,10 @@ function updateThemeBtn(t){document.querySelectorAll('[data-theme-btn]').forEach
 initTheme();
 document.addEventListener('DOMContentLoaded', ()=>updateThemeBtn(document.documentElement.getAttribute('data-theme')||'light'));
 
-function slugify(s){return String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,80)||'product';}
+function slugify(s){return String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'')||'product';}
+function shortSlug(s){const parts=slugify(s).split('-').filter(Boolean); let out=parts.slice(0,5).join('-'); if(out.length>45) out=out.slice(0,45).replace(/-+$/,''); return out||'product';}
 function shortId(id){return String(id||'').replace(/[^a-zA-Z0-9]/g,'').slice(0,3).toLowerCase();}
-function productHref(p){const slug=p.slug||slugify(p.title||'product'); const sid=shortId(p.id); return '/details/'+encodeURIComponent(slug)+(sid?'--'+sid:'');}
+function productHref(p){const slug=p.slug||shortSlug(p.title||'product'); const sid=shortId(p.id); return '/details/'+encodeURIComponent(slug)+(sid?'--'+sid:'');}
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
     updateCartBadge();

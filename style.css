@@ -1564,3 +1564,7 @@ input, select, textarea { font-family: inherit; font-size: 0.95rem; }
 .about-lead{font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:1.05rem;line-height:1.9;color:var(--ink);margin:0}
 .about-body{margin-top:1.2rem;font-size:1rem;line-height:1.9;color:var(--ink-soft);max-width:62ch}
 @media(max-width:720px){.about-story-card{padding:1.35rem}.about-lead{font-size:1rem;line-height:1.8}.about-body{font-size:.96rem;line-height:1.8}}
+
+.mobile-login-btn{display:none!important}
+@media(max-width:720px){.mobile-login-btn{display:inline-flex!important;padding:.4rem .75rem;font-size:.78rem}.topbar-right .icon-btn#userBtn{display:none!important}}
+[data-auth="in"] .mobile-login-btn{display:none!important}

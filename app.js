@@ -219,14 +219,14 @@ function initMobileNav() {
 }
 
 function updateMobileNavAuth() {
+    const redirect = encodeURIComponent((location.pathname + location.search + location.hash) || '/');
     const signInLink = document.getElementById('mobileSignInBtn');
     const signOutLink = document.getElementById('mobileSignOutBtn');
-    if (signInLink) {
-        signInLink.style.display = currentUser ? 'none' : '';
-        if (!currentUser) {
-            signInLink.href = '/login?platform=mall&redirect=' + encodeURIComponent(location.pathname + location.search + location.hash || '/');
-        }
-    }
+    const topLogin = document.getElementById('mobileLoginTop');
+    const userWrap = document.getElementById('userBtnWrap');
+    if (signInLink) { signInLink.style.display = currentUser ? 'none' : ''; if (!currentUser) signInLink.href = '/login?platform=mall&redirect=' + redirect; }
+    if (topLogin) { topLogin.style.display = currentUser ? 'none' : 'inline-flex'; if (!currentUser) topLogin.href = '/login?platform=mall&redirect=' + redirect; }
+    if (userWrap) userWrap.style.display = currentUser ? '' : (window.innerWidth<=720?'none':''); document.documentElement.setAttribute('data-auth', currentUser?'in':'out');
     if (signOutLink) signOutLink.style.display = currentUser ? '' : 'none';
     const sellLink = document.querySelector('.nav-selllink');
     const myStoreLink = document.querySelector('.nav-mystore');
@@ -485,7 +485,7 @@ window.addEventListener('appinstalled', () => {
 // ===== SERVICE WORKER (offline shell) =====
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW registration failed:', e));
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(e => console.warn('SW registration failed:', e));
     });
 }
 

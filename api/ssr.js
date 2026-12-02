@@ -16,10 +16,16 @@ function originFromRequest(req) {
 
 module.exports = async function handler(req, res) {
   if (req.query && req.query.route === 'details') {
-    const html = await require('fs').promises.readFile(require('path').join(__dirname, '..', 'details.html'), 'utf8');
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
-    return res.status(200).send(html);
+    try {
+      const html = await require('fs').promises.readFile(require('path').join(__dirname, '..', 'details.html'), 'utf8');
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      return res.status(200).send(html);
+    } catch (e) {
+      console.error('[details-route]', e && e.message, req.url);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      return res.status(500).send('details route error: ' + (e && e.message));
+    }
   }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.status(405).send('Method not allowed');

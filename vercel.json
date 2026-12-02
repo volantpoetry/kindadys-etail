@@ -5,12 +5,12 @@
     "api/ssr.js": {
       "memory": 1024,
       "maxDuration": 10,
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,details.html}"
     },
     "api/kindady-etail.js": {
       "memory": 1024,
       "maxDuration": 10,
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,details.html}"
     }
   },
   "rewrites": [

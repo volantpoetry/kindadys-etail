@@ -96,7 +96,15 @@
     async function loadProduct() {
         let id = new URLSearchParams(location.search).get('id');
         let slugHint = '';
-        if(!id){ const m=location.pathname.match(/\/details\/(.+)$/); if(m){ const seg=decodeURIComponent(m[1]); const parts=seg.split('--'); slugHint=parts[0]||''; id=parts.length>1?parts[parts.length-1]:seg; } }
+        const pathSegs = location.pathname.split('/').filter(Boolean);
+        const lastSeg = pathSegs[pathSegs.length - 1] || '';
+        const isDetailsRoute = pathSegs[0] === 'details' && pathSegs.length > 1;
+        if(!id && isDetailsRoute){
+          const seg = decodeURIComponent(lastSeg);
+          slugHint = seg.includes('--') ? seg.split('--').slice(0,-1).join('--') : seg;
+          id = seg.includes('--') ? seg.split('--').pop() : seg;
+        }
+        console.log('[details-route]', {pathname:location.pathname, id, slugHint, search:location.search});
         if (!id) { document.getElementById('detailWrap').innerHTML = `<div class="empty-state"><p>No product selected.</p><a class="btn btn-primary" href="/">Go shopping</a></div>`; return; }
 
         try {
@@ -134,8 +142,10 @@
             loadReviews();
             updateProductMeta();
         } catch (err) {
-            console.error(err);
-            document.getElementById('detailWrap').innerHTML = `<div class="empty-state"><p>Error loading product.</p></div>`;
+            console.error('[details-load]', err);
+            const msg = (err && (err.message || err.code)) ? String(err.message || err.code) : String(err);
+            document.getElementById('detailWrap').innerHTML = '<div class="empty-state"><p>Error loading product.</p><p style="font-size:.8rem;color:var(--ink-soft)"></p></div>';
+            const pe = document.querySelector('#detailWrap .empty-state p:last-child'); if(pe) pe.textContent = msg;
         }
     }
 

@@ -1,4 +1,6 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
   "functions": {
     "api/ssr.js": {
       "memory": 1024,
@@ -12,12 +14,108 @@
     }
   },
   "rewrites": [
-    { "source": "/", "destination": "/api/ssr" },
-    { "source": "/kindady-etail", "destination": "/api/ssr" },
-    { "source": "/kindady-etail/", "destination": "/api/ssr" }
+    {
+      "source": "/",
+      "destination": "/api/ssr"
+    },
+    {
+      "source": "/kindady-etail",
+      "destination": "/api/ssr"
+    },
+    {
+      "source": "/kindady-etail/",
+      "destination": "/api/ssr"
+    },
+    {
+      "source": "/details/:slug",
+      "destination": "/details"
+    }
   ],
   "redirects": [
-    { "source": "/index.html", "destination": "/", "permanent": true },
-    { "source": "/store.html", "destination": "/", "permanent": true }
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/store.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/about.html",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/details.html",
+      "destination": "/details",
+      "permanent": true
+    },
+    {
+      "source": "/faq.html",
+      "destination": "/faq",
+      "permanent": true
+    },
+    {
+      "source": "/login.html",
+      "destination": "/login",
+      "permanent": true
+    },
+    {
+      "source": "/manage.html",
+      "destination": "/manage",
+      "permanent": true
+    },
+    {
+      "source": "/notifications.html",
+      "destination": "/notifications",
+      "permanent": true
+    },
+    {
+      "source": "/orders.html",
+      "destination": "/orders",
+      "permanent": true
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/refund.html",
+      "destination": "/refund",
+      "permanent": true
+    },
+    {
+      "source": "/signup.html",
+      "destination": "/signup",
+      "permanent": true
+    },
+    {
+      "source": "/submit.html",
+      "destination": "/submit",
+      "permanent": true
+    },
+    {
+      "source": "/terms.html",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/users-reset.html",
+      "destination": "/users-reset",
+      "permanent": true
+    },
+    {
+      "source": "/verify-email.html",
+      "destination": "/verify-email",
+      "permanent": true
+    },
+    {
+      "source": "/details.html",
+      "destination": "/details",
+      "permanent": true
+    }
   ]
 }

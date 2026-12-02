@@ -21,9 +21,9 @@
     <meta property="og:title" content="Product Details — Kindady's e-tail">
     <meta property="og:description" content="View product details and order securely from Kindady's e-tail. Pay with Mobile Money or card.">
     <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
-    <meta property="og:url" content="https://kindady-etail.vercel.app/details.html">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/details">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="canonical" href="https://kindady-etail.vercel.app/details.html">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/details">
 </head>
 <body>
 
@@ -44,12 +44,12 @@
                 <button class="menu-toggle" id="menuToggle" aria-label="Menu"><i class="fas fa-bars"></i></button>
                 <nav class="nav-links" id="navLinks">
                     <a href="/"><i class="fas fa-store"></i> Shop</a>
-                    <a href="about.html"><i class="fas fa-heart"></i> About Us</a>
-                    <a href="orders.html"><i class="fas fa-receipt"></i> My Orders</a>
-                    <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
-                    <a href="refund.html"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
-                    <a href="manage.html" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
-                    <a href="login.html?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                    <a href="/about"><i class="fas fa-heart"></i> About Us</a>
+                    <a href="/orders"><i class="fas fa-receipt"></i> My Orders</a>
+                    <a href="/notifications"><i class="fas fa-bell"></i> Notifications</a>
+                    <a href="/refund"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
+                    <a href="/manage" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
+                    <a href="/login?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
                     <a href="#" class="nav-signout" id="mobileSignOutBtn" style="display:none;"><i class="fas fa-sign-out-alt"></i> Sign out</a>
                 </nav>
             </div>
@@ -73,11 +73,11 @@
             <div class="foot-col">
                 <h4>Customer Care</h4>
                 <a href="/">Shop</a>
-                <a href="about.html">About Us</a>
-                <a href="orders.html">My Orders</a>
-                <a href="refund.html">Refunds &amp; Returns</a>
-                <a href="terms.html">Terms</a>
-                <a href="privacy.html">Privacy</a>
+                <a href="/about">About Us</a>
+                <a href="/orders">My Orders</a>
+                <a href="/refund">Refunds &amp; Returns</a>
+                <a href="/terms">Terms</a>
+                <a href="/privacy">Privacy</a>
                 <a href="mailto:kindadyetail@gmail.com">Email Us</a>
             </div>
         </div>
@@ -93,7 +93,8 @@
     let qty = 1;
 
     async function loadProduct() {
-        const id = new URLSearchParams(location.search).get('id');
+        let id = new URLSearchParams(location.search).get('id');
+        if(!id){ const m=location.pathname.match(/\/details\/(.+)$/); if(m){ const seg=decodeURIComponent(m[1]); const parts=seg.split('--'); id=parts.length>1?parts[parts.length-1]:seg; } }
         if (!id) { document.getElementById('detailWrap').innerHTML = `<div class="empty-state"><p>No product selected.</p><a class="btn btn-primary" href="/">Go shopping</a></div>`; return; }
 
         try {
@@ -141,14 +142,15 @@
             if (el && content) el.setAttribute('content', content);
         };
         setMeta('og:title', product.title + " — Kindady's e-tail");
-        setMeta('og:url', 'https://kindady-etail.vercel.app/details.html?id=' + encodeURIComponent(product.id));
+        setMeta('og:url', 'https://kindady-etail.vercel.app' + productHref(product));
         setMeta('og:description', String(product.description || '').slice(0, 300) || "Buy this on Kindady's e-tail.");
         if (product.images && product.images[0]) setMeta('og:image', product.images[0]);
     }
 
     function renderDetail(seller) {
         const imgs = (product.images && product.images.length) ? product.images : [null];
-        const out = product.status === 'stockout' || currentStock <= 0;
+        const isPreorder = !!product.preorder;
+        const out = !isPreorder && (product.status === 'stockout' || currentStock <= 0);
         const deliveryEligible = !!product.delivery;
         const pickupEligible = !!product.pickup;
         const wished = isWished(product.id);
@@ -174,11 +176,11 @@
                     ${(product.tags && product.tags.length) ? `<div class="p-tags">${product.tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
                     <p class="d-seller">From <a href="/"><i class="fas fa-store"></i> Kindady's e-tail</a>${seller.city ? ' · ' + escapeHtml(seller.city) : ''}</p>
                     <div class="d-price">${formatGHS(product.price)}</div>
+                    ${isPreorder ? `<div style="margin:.35rem 0 .8rem;"><span class="cat-badge" style="background:var(--accent-soft);color:var(--accent);border:1px solid rgba(245,158,11,.25);">Preorder</span><div style="font-size:.8rem;color:var(--ink-soft);margin-top:.35rem;">This item is available for preorder. We?ll confirm availability/timeline after order.</div></div>` : ''}
                     <div class="d-rating" id="dRating"></div>
                     ${product.description ? `<p class="d-desc">${escapeHtml(product.description)}</p>` : ''}
                     <p style="font-size:0.86rem;color:var(--ink-soft);margin-bottom:1.2rem;">
-                        <i class="fas fa-boxes"></i> ${out ? '<span style="color:var(--danger);font-weight:600;">Out of stock</span>' : (currentStock < 10 ? 'Only <b>' + currentStock + '</b> left' : 'In stock')}
-                        ${product.stock > 0 ? '' : ''}
+                        <i class="fas fa-boxes"></i> ${isPreorder ? '<span style="color:var(--accent);font-weight:700;">Preorder</span> <span style="color:var(--ink-soft);">? Ships when ready</span>' : (out ? '<span style="color:var(--danger);font-weight:600;">Out of stock</span>' : (currentStock < 10 ? 'Only <b>' + currentStock + '</b> left' : 'In stock'))}
                     </p>
 
                     <div class="delivery-box">
@@ -225,6 +227,10 @@
                     <button class="btn btn-ghost btn-sm details-wish ${wished ? 'on' : ''}" onclick="toggleDetailsWish();return false;" id="detailsWishBtn" style="margin-top:0.6rem;width:100%;justify-content:center;">
                         <i class="fas fa-heart"></i> <span>${wished ? 'Saved to wishlist' : 'Save to wishlist'}</span>
                     </button>
+                    <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;">
+                        <div style="font-size:.8rem;color:var(--ink-soft);"><i class="fab fa-whatsapp" style="color:#25D366;"></i> Need help with this item?</div>
+                        <a class="btn btn-ghost btn-sm" href="https://wa.me/233595736002?text=${encodeURIComponent('Hi Kindady, I have a question about: ' + (product.title||'this item') + ' (' + location.href + ')')}" target="_blank" rel="noopener">WhatsApp us</a>
+                    </div>
                 </div>
             </div>
 
@@ -333,7 +339,7 @@
                 </div>
                 <textarea id="reviewText" rows="2" style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:12px;resize:vertical;" placeholder="Share your experience..."></textarea>
                 <button class="btn btn-primary btn-sm" style="margin-top:0.7rem;" onclick="submitReview()"><i class="fas fa-paper-plane"></i> Submit Review</button>
-            </div>` : (currentUser ? '' : '<p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:1rem;">Bought this? <a href="#" onclick="requireAuth(\'details.html?id=' + encodeURIComponent(product.id) + '\');return false;">Sign in</a> to review.</p>')}
+            </div>` : (currentUser ? '' : '<p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:1rem;">Bought this? <a href="#" onclick="requireAuth(\'/details?id=' + encodeURIComponent(product.id) + '\');return false;">Sign in</a> to review.</p>')}
 
             ${reviews.length ? reviews.map(r => `
                 <div class="review-card">
@@ -371,7 +377,7 @@
     }
 
     async function submitReview() {
-        if (!currentUser) { requireAuth('details.html?id=' + encodeURIComponent(product.id)); return; }
+        if (!currentUser) { requireAuth('/details?id=' + encodeURIComponent(product.id)); return; }
         if (!myRating) { showToast('Choose a star rating.', 'error'); return; }
         const comment = (document.getElementById('reviewText') || {}).value || '';
         try {
@@ -409,5 +415,13 @@
 
     loadProduct();
     </script>
+<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+  <a href="/" data-nav="/" aria-label="Home"><i class="fas fa-house"></i><span>Home</span></a>
+  <button type="button" class="mobile-bottom-nav-theme" data-theme-btn onclick="toggleTheme()" aria-label="Toggle theme"><span class="theme-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span>Theme</span></button>
+  <button type="button" class="nav-item" onclick="if(typeof openCart==='function'){openCart()}else{location.href='/?cart=1'}" aria-label="Bag"><i class="fas fa-bag-shopping"></i><span>Bag</span><span class="cart-count" data-cart-count style="display:none">0</span></button>
+  <a href="/orders" data-nav="/orders" aria-label="Orders"><i class="fas fa-receipt"></i><span>Orders</span></a>
+  <a href="https://wa.me/233595736002" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i><span>Chat</span></a>
+</nav>
+<script>(function(){var p=location.pathname.replace(/\/$/,'')||'/';document.querySelectorAll('.mobile-bottom-nav [data-nav]').forEach(function(a){if(a.getAttribute('data-nav')===p)a.classList.add('active')});var c=getCartCount?getCartCount():0;document.querySelectorAll('[data-cart-count]').forEach(function(e){e.textContent=c;e.style.display=c>0?'grid':'none'})})();</script>
 </body>
 </html>

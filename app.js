@@ -60,7 +60,7 @@ function isDevMode() {
 function goSell(event) {
     if (event) event.preventDefault();
     if (!currentUser) { requireAuth('/'); return false; }
-    location.href = currentUser.uid === KINDADY_STORE_ID ? 'manage.html' : '/';
+    location.href = currentUser.uid === KINDADY_STORE_ID ? '/manage' : '/';
     return false;
 }
 
@@ -120,13 +120,17 @@ function renderAvatar() {
     const menu = document.getElementById('accountMenu');
     if (!currentUser) {
         if (el) {
-            el.style.background = 'var(--primary-soft)';
-            el.innerHTML = '<i class="fas fa-user" style="font-size:0.95rem;color:var(--primary);"></i>';
-            el.title = 'Sign in';
+            el.style.background = 'transparent';
+            el.style.width = 'auto';
+            el.style.height = 'auto';
+            el.style.borderRadius = '999px';
+            el.innerHTML = '<span class="nav-login-link">Log in</span>';
+            el.title = 'Log in';
         }
         if (menu) menu.innerHTML = '';
         return;
     }
+    if (el) { el.style.width = ''; el.style.height = ''; el.style.borderRadius = ''; }
     const photoURL = (userData && (userData.cachedAvatarURL || userData.photoURL)) || currentUser.photoURL || null;
     if (el) {
         const displayName = (userData && (userData.username || userData.displayName)) || currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : '') || 'User';
@@ -220,7 +224,7 @@ function updateMobileNavAuth() {
     if (signInLink) {
         signInLink.style.display = currentUser ? 'none' : '';
         if (!currentUser) {
-            signInLink.href = 'login.html?platform=mall&redirect=' + encodeURIComponent(location.pathname.split('/').pop() || 'index.html');
+            signInLink.href = '/login?platform=mall&redirect=' + encodeURIComponent(location.pathname.split('/').pop() || 'index.html');
         }
     }
     if (signOutLink) signOutLink.style.display = currentUser ? '' : 'none';
@@ -238,7 +242,7 @@ initMobileNav();
 
 function requireAuth(redirect) {
     const target = redirect || (location.pathname === '/' ? '/' : location.pathname.split('/').pop() || '/');
-    window.location.href = 'login.html?platform=mall&redirect=' + encodeURIComponent(target);
+    window.location.href = '/login?platform=mall&redirect=' + encodeURIComponent(target);
 }
 
 function signOutUser() {
@@ -281,8 +285,10 @@ function getCartCount() {
     try { return parseInt(localStorage.getItem(PLAZA_CART_COUNT_KEY) || '0', 10) || 0; } catch (e) { return 0; }
 }
 function updateCartBadge() {
+    const count=getCartCount();
     const b = document.getElementById('cartCount');
-    if (b) b.textContent = getCartCount();
+    if (b) b.textContent = count;
+    document.querySelectorAll('[data-cart-count]').forEach(el=>{el.textContent=count; el.style.display=count>0?'grid':'none';});
 }
 function addToCart(product, qty, fulfillment) {
     const items = getCartItems();
@@ -541,10 +547,22 @@ async function loadStoreSocials() {
     } catch (e) {}
 }
 
+
+const MOON_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24' aria-hidden='true'><path d='M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'/></svg>";
+const SUN_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='5'/><path d='M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42'/></svg>";
+function initTheme(){const t=localStorage.getItem('kindady_theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); document.documentElement.setAttribute('data-theme',t); updateThemeBtn(t);} 
+function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'; localStorage.setItem('kindady_theme',cur); document.documentElement.setAttribute('data-theme',cur); updateThemeBtn(cur);} 
+function updateThemeBtn(t){document.querySelectorAll('[data-theme-btn]').forEach(b=>{const i=b.querySelector('.theme-icon'); if(i) i.innerHTML=t==='dark'?SUN_SVG:MOON_SVG; b.setAttribute('aria-pressed',t==='dark'); b.title=t==='dark'?'Light mode':'Dark mode';}); document.querySelectorAll('[data-theme-toggle]').forEach(b=>{b.innerHTML=t==='dark'?SUN_SVG:MOON_SVG; b.title=t==='dark'?'Light mode':'Dark mode';});}
+initTheme();
+document.addEventListener('DOMContentLoaded', ()=>updateThemeBtn(document.documentElement.getAttribute('data-theme')||'light'));
+
+function slugify(s){return String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,80)||'product';}
+function productHref(p){const slug=p.slug||slugify(p.title||'product'); return '/details/'+encodeURIComponent(slug)+'--'+encodeURIComponent(p.id);}
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
     updateCartBadge();
-    loadPaystackConfig();
+    
+loadPaystackConfig();
     renderAvatar();
     initTopbarSearch();
     loadStoreSocials();

@@ -23,9 +23,9 @@
     <meta property="og:title" content="Store Dashboard — Kindady's e-tail">
     <meta property="og:description" content="Manage your Kindady's e-tail store, products and orders.">
     <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
-    <meta property="og:url" content="https://kindady-etail.vercel.app/manage.html">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/manage">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="canonical" href="https://kindady-etail.vercel.app/manage.html">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/manage">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
                 <img src="images/kindady-logo.png" alt="Kindady's e-tail">
             </a>
             <div class="topbar-right">
-                <a class="btn btn-ghost btn-sm" href="submit.html?add=1"><i class="fas fa-plus-circle"></i> List Product</a>
+                <a class="btn btn-ghost btn-sm" href="/submit?add=1"><i class="fas fa-plus-circle"></i> List Product</a>
                 <a class="btn btn-ghost btn-sm" href="/"><i class="fas fa-store"></i> Storefront</a>
                 <div class="user-wrap" id="userBtnWrap">
                     <button class="icon-btn" id="userBtn" title="Account" onclick="accountClick()"></button>
@@ -44,12 +44,12 @@
                 <button class="menu-toggle" id="menuToggle" aria-label="Menu"><i class="fas fa-bars"></i></button>
                 <nav class="nav-links" id="navLinks">
                     <a href="/"><i class="fas fa-store"></i> Shop</a>
-                    <a href="about.html"><i class="fas fa-heart"></i> About Us</a>
-                    <a href="orders.html"><i class="fas fa-receipt"></i> My Orders</a>
-                    <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
-                    <a href="refund.html"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
-                    <a href="manage.html" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
-                    <a href="login.html?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                    <a href="/about"><i class="fas fa-heart"></i> About Us</a>
+                    <a href="/orders"><i class="fas fa-receipt"></i> My Orders</a>
+                    <a href="/notifications"><i class="fas fa-bell"></i> Notifications</a>
+                    <a href="/refund"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
+                    <a href="/manage" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
+                    <a href="/login?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
                     <a href="#" class="nav-signout" id="mobileSignOutBtn" style="display:none;"><i class="fas fa-sign-out-alt"></i> Sign out</a>
                 </nav>
             </div>
@@ -84,7 +84,7 @@
             <div id="tabProducts" class="section" style="padding-top:0.5rem;">
                 <div class="section-head" style="flex-wrap:wrap;gap:0.6rem;margin-bottom:0.8rem;">
                     <h2 style="font-size:1.15rem;margin:0;">My Products</h2>
-                    <a class="btn btn-outline btn-sm" href="submit.html?add=1"><i class="fas fa-plus"></i> Add product</a>
+                    <a class="btn btn-outline btn-sm" href="/submit?add=1"><i class="fas fa-plus"></i> Add product</a>
                 </div>
                 <div id="productList"></div>
             </div>
@@ -154,6 +154,7 @@
     <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeEditor()">
         <div class="modal">
             <h3 id="editTitle">Edit Product</h3>
+            <div class="form-field"><label>Product Photos (up to 2)</label><div class="img-picker" id="eImgPicker" style="display:flex;gap:.6rem;flex-wrap:wrap;"></div><input type="file" id="eFileInput" accept="image/*" multiple style="display:none;"><div class="form-hint">Tap a photo to remove it, or add new ones.</div></div>
             <div class="form-field"><label>Product Title</label><input id="eTitle" /></div>
 <div class="form-field">
                 <label>Main Categories <span style="font-weight:400;font-size:0.72rem;color:var(--ink-soft);">(pick any — buyers find you in each one)</span></label>
@@ -172,6 +173,7 @@
             <div class="form-field"><label>Pickup Location</label><input id="ePickupLoc" /></div>
             <label class="check-row"><input type="checkbox" id="eDelivery" /><div><div class="c-title">Offer delivery</div><div class="c-sub">Deliver for a fee.</div></div></label>
             <div class="form-field"><label>Delivery Fee (GHS)</label><input id="eDelFee" type="number" step="0.01" /></div>
+            <label class="check-row"><input type="checkbox" id="ePreorder" /><div><div class="c-title">Preorder item</div><div class="c-sub">Show as preorder instead of in-stock/out-of-stock. Buyers can place order now.</div></div></label>
             <button class="btn btn-primary btn-block" onclick="saveEdit()"><i class="fas fa-save"></i> Save Changes</button>
         </div>
     </div>
@@ -189,11 +191,11 @@
             <div class="foot-col">
                 <h4>Customer Care</h4>
                 <a href="/">Shop</a>
-                <a href="about.html">About Us</a>
-                <a href="orders.html">My Orders</a>
-                <a href="refund.html">Refunds &amp; Returns</a>
-                <a href="terms.html">Terms</a>
-                <a href="privacy.html">Privacy</a>
+                <a href="/about">About Us</a>
+                <a href="/orders">My Orders</a>
+                <a href="/refund">Refunds &amp; Returns</a>
+                <a href="/terms">Terms</a>
+                <a href="/privacy">Privacy</a>
                 <a href="mailto:kindadyetail@gmail.com">Email Us</a>
             </div>
         </div>
@@ -209,6 +211,7 @@
     let myOrders = [];
     let editingId = null;
     let editingCats = [];
+    let editingImages = []; // {url, file?, existing?}
 
     function onAppAuthChange(user) {
         if (user) { document.getElementById('gate').style.display = 'none'; document.getElementById('dash').style.display = ''; loadDashboard(); }
@@ -220,7 +223,7 @@
         try {
             const storeSnap = await db.collection('mall-sellers').doc(uid).get();
             if (!storeSnap.exists) {
-                document.getElementById('dash').innerHTML = `<div class="empty-state"><i class="fas fa-store-alt"></i><p>You haven't opened a store yet.</p><a class="btn btn-primary" href="manage.html" onclick="return goSell(event)">Open your store</a></div>`;
+                document.getElementById('dash').innerHTML = `<div class="empty-state"><i class="fas fa-store-alt"></i><p>You haven't opened a store yet.</p><a class="btn btn-primary" href="/manage" onclick="return goSell(event)">Open your store</a></div>`;
                 return;
             }
             myStore = storeSnap.data();
@@ -275,7 +278,7 @@
         const list = document.getElementById('productList');
         const live = myProducts.filter(p => p.status !== 'deleted');
         if (!live.length) {
-            list.innerHTML = `<div class="empty-state"><i class="fas fa-box-open"></i><p>No products yet.</p><a class="btn btn-primary btn-sm" href="submit.html?add=1">List your first product</a></div>`;
+            list.innerHTML = `<div class="empty-state"><i class="fas fa-box-open"></i><p>No products yet.</p><a class="btn btn-primary btn-sm" href="/submit?add=1">List your first product</a></div>`;
             return;
         }
         const autoApprove = currentUser && currentUser.uid === KINDADY_STORE_ID;
@@ -341,13 +344,19 @@
         document.getElementById('ePickupLoc').value = p.pickupLocation || '';
         document.getElementById('eDelivery').checked = !!p.delivery;
         document.getElementById('eDelFee').value = p.deliveryFee || '';
+        document.getElementById('ePreorder').checked = !!p.preorder;
         editingCats = (Array.isArray(p.categories) && p.categories.length) ? [...p.categories] : [p.category || 'other'];
         if (editingCats.indexOf('other') === -1 && !editingCats.length) editingCats = ['other'];
         document.getElementById('eOtherCat').value = p.customCategory || '';
+        editingImages = (Array.isArray(p.images)?p.images:[]).filter(Boolean).slice(0,2).map(url=>({url,existing:true}));
+        renderEditImages();
         renderEditCatChips();
         document.getElementById('modalBackdrop').classList.add('active');
     }
-    function closeEditor() { document.getElementById('modalBackdrop').classList.remove('active'); editingId = null; }
+    function renderEditImages(){const w=document.getElementById('eImgPicker'); if(!w) return; w.innerHTML=''; for(let i=0;i<2;i++){const img=editingImages[i]; const slot=document.createElement('div'); slot.className='img-slot'; slot.style.cssText='width:84px;height:84px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;position:relative;overflow:hidden;background:var(--card);cursor:pointer;'; if(img){slot.innerHTML='<img src="'+escapeHtml(img.url)+'" style="width:100%;height:100%;object-fit:cover"><button type="button" style="position:absolute;top:4px;right:4px;border:0;background:rgba(0,0,0,.55);color:#fff;width:22px;height:22px;border-radius:50%;cursor:pointer" onclick="event.stopPropagation();removeEditImage('+i+')"><i class="fas fa-times"></i></button>'; slot.onclick=()=>removeEditImage(i);} else {slot.innerHTML='<i class="fas fa-camera" style="color:var(--ink-soft)"></i>'; slot.onclick=()=>pickEditImage(i);} w.appendChild(slot);} }
+    function pickEditImage(index){const input=document.getElementById('eFileInput'); input.value=''; input.onchange=()=>{const file=input.files&&input.files[0]; if(!file) return; if(!file.type.startsWith('image/')){showToast('Please choose an image file.','error');return;} if(file.size>5*1024*1024){showToast('Image is too large (max 5MB).','error');return;} const r=new FileReader(); r.onload=e=>{editingImages[index]={file,url:e.target.result}; renderEditImages();}; r.readAsDataURL(file);}; input.click();}
+    function removeEditImage(index){editingImages.splice(index,1); renderEditImages();}
+    function closeEditor() { document.getElementById('modalBackdrop').classList.remove('active'); editingId = null; editingImages=[]; }
 
     async function saveEdit() {
         if (!editingId) return;
@@ -359,14 +368,14 @@
             pickup: document.getElementById('ePickup').checked,
             pickupLocation: document.getElementById('ePickupLoc').value.trim(),
             delivery: document.getElementById('eDelivery').checked,
-            deliveryFee: parseFloat(document.getElementById('eDelFee').value) || 0
+            deliveryFee: parseFloat(document.getElementById('eDelFee').value) || 0,
+            preorder: document.getElementById('ePreorder').checked
         };
         const autoApprove = currentUser && currentUser.uid === KINDADY_STORE_ID;
         const wasPending = !autoApprove && ((myProducts.find(x => x.id === editingId) || {}).status === 'pending'
             || (myProducts.find(x => x.id === editingId) || {}).status === 'rejected');
-        data.status = (parseInt(document.getElementById('eStock').value, 10) || 0) > 0
-            ? (wasPending ? (myProducts.find(x => x.id === editingId) || {}).status : 'active')
-            : 'stockout';
+        const stockVal = (parseInt(document.getElementById('eStock').value, 10) || 0);
+        data.status = data.preorder ? 'active' : (stockVal > 0 ? (wasPending ? (myProducts.find(x => x.id === editingId) || {}).status : 'active') : 'stockout');
         if (!data.title || data.price <= 0) { showToast('Enter a title and valid price.', 'error'); return; }
         if (!data.delivery && !data.pickup) { showToast('Enable pickup, delivery, or both.', 'error'); return; }
         if (editingCats.length === 0) { showToast('Select at least one main category.', 'error'); return; }
@@ -376,13 +385,23 @@
         data.customCategory = customCats;
         data.tags = editingCats.map(catLabel).concat(customCats ? customCats.split(',').map(t => t.trim()).filter(Boolean) : []);
         try {
+            const saveBtn = document.querySelector('#modalBackdrop .btn-primary');
+            if(saveBtn){saveBtn.disabled=true; saveBtn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Saving...';}
+            const images=[];
+            for(const img of editingImages.slice(0,2)){
+                if(img.file){ images.push(await uploadToCloudinary(img.file)); }
+                else if(img.url){ images.push(img.url); }
+            }
+            data.images = images;
+            data.hasImages = images.length>0;
             await db.collection('mall-products').doc(editingId).update(data);
             const p = myProducts.find(x => x.id === editingId);
             Object.assign(p, data);
             closeEditor();
             renderProducts();
-            showToast('Product updated ✓', 'success');
+            showToast('Product updated.', 'success');
         } catch (e) { console.error(e); showToast('Update failed.', 'error'); }
+        finally { const saveBtn=document.querySelector('#modalBackdrop .btn-primary'); if(saveBtn){saveBtn.disabled=false; saveBtn.innerHTML='<i class="fas fa-save"></i> Save Changes';} }
     }
 
     const ALL_STATUSES = ['processing', 'ready', 'shipped', 'completed', 'cancelled'];
@@ -540,7 +559,7 @@
                     <div style="flex:1;">
                         <div style="font-weight:600;">Payouts active</div>
                         <div style="font-size:0.82rem;color:var(--ink-soft);">${dest ? escapeHtml(dest) : 'Subaccount ' + escapeHtml(myStore.subaccountCode)} · sales settle to your MoMo/bank</div>
-                        <a class="btn btn-outline btn-sm" style="margin-top:0.4rem;" href="submit.html?setup=1"><i class="fas fa-edit"></i> Update payout details</a>
+                        <a class="btn btn-outline btn-sm" style="margin-top:0.4rem;" href="/submit?setup=1"><i class="fas fa-edit"></i> Update payout details</a>
                     </div>
                 </div>`;
         } else {
@@ -555,7 +574,7 @@
                     <div style="width:44px;height:44px;border-radius:50%;background:${found ? 'var(--accent-soft)' : 'var(--danger-bg)'};color:${found ? 'var(--accent)' : 'var(--danger)'};display:grid;place-items:center;"><i class="fas fa-${found ? 'info' : 'exclamation'}"></i></div>
                     <div>
                         ${inner}
-                        <a class="btn btn-primary btn-sm" style="margin-top:0.4rem;" href="submit.html?setup=1"><i class="fas fa-edit"></i> ${found ? 'Review & activate' : 'Set up payouts'}</a>
+                        <a class="btn btn-primary btn-sm" style="margin-top:0.4rem;" href="/submit?setup=1"><i class="fas fa-edit"></i> ${found ? 'Review & activate' : 'Set up payouts'}</a>
                     </div>
                 </div>`;
         }
@@ -653,5 +672,13 @@
     }
 
     </script>
+<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+  <a href="/" data-nav="/" aria-label="Home"><i class="fas fa-house"></i><span>Home</span></a>
+  <button type="button" class="mobile-bottom-nav-theme" data-theme-btn onclick="toggleTheme()" aria-label="Toggle theme"><span class="theme-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span>Theme</span></button>
+  <button type="button" class="nav-item" onclick="if(typeof openCart==='function'){openCart()}else{location.href='/?cart=1'}" aria-label="Bag"><i class="fas fa-bag-shopping"></i><span>Bag</span><span class="cart-count" data-cart-count style="display:none">0</span></button>
+  <a href="/orders" data-nav="/orders" aria-label="Orders"><i class="fas fa-receipt"></i><span>Orders</span></a>
+  <a href="https://wa.me/233595736002" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i><span>Chat</span></a>
+</nav>
+<script>(function(){var p=location.pathname.replace(/\/$/,'')||'/';document.querySelectorAll('.mobile-bottom-nav [data-nav]').forEach(function(a){if(a.getAttribute('data-nav')===p)a.classList.add('active')});var c=getCartCount?getCartCount():0;document.querySelectorAll('[data-cart-count]').forEach(function(e){e.textContent=c;e.style.display=c>0?'grid':'none'})})();</script>
 </body>
 </html>

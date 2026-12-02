@@ -21,9 +21,9 @@
     <meta property="og:title" content="About Us — Kindady's e-tail">
     <meta property="og:description" content="Meet Miss Dora and learn the story behind Kindady's e-tail.">
     <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
-    <meta property="og:url" content="https://kindady-etail.vercel.app/about.html">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/about">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="canonical" href="https://kindady-etail.vercel.app/about.html">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/about">
 </head>
 <body>
     <header class="topbar">
@@ -40,12 +40,12 @@
                 <button class="menu-toggle" id="menuToggle" aria-label="Menu"><i class="fas fa-bars"></i></button>
                 <nav class="nav-links" id="navLinks">
                     <a href="/"><i class="fas fa-store"></i> Shop</a>
-                    <a href="about.html"><i class="fas fa-heart"></i> About Us</a>
-                    <a href="orders.html"><i class="fas fa-receipt"></i> My Orders</a>
-                    <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
-                    <a href="refund.html"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
-                    <a href="manage.html" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
-                    <a href="login.html?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                    <a href="/about"><i class="fas fa-heart"></i> About Us</a>
+                    <a href="/orders"><i class="fas fa-receipt"></i> My Orders</a>
+                    <a href="/notifications"><i class="fas fa-bell"></i> Notifications</a>
+                    <a href="/refund"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
+                    <a href="/manage" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
+                    <a href="/login?platform=mall&redirect=%2F" class="nav-signout" id="mobileSignInBtn" style="display:none;"><i class="fas fa-sign-in-alt"></i> Sign in</a>
                     <a href="#" class="nav-signout" id="mobileSignOutBtn" style="display:none;"><i class="fas fa-sign-out-alt"></i> Sign out</a>
                 </nav>
             </div>
@@ -60,9 +60,9 @@
                 <p style="color:var(--ink-soft);">The personal touch behind Kindady's e-tail.</p>
             </div>
 
-            <div class="form-card" style="margin-top:0.5rem;">
-                <p>Kindady's E-tail began as a passion project right here in Accra, born from my love for helping friends find pieces that truly fit their personalities. After years of being the go-to, I realized Ghana needed a more personal shopping experience.</p>
-                <p style="margin-top:1rem;">Every item in our collection is personally tested and selected. We focus on quality over quantity, choosing pieces that work for Ghanaian lifestyles - from our weather to our celebrations. I personally handle every order to ensure you get exactly what you love.</p>
+            <div class="form-card about-story-card" style="margin-top:0.5rem;">
+                <p class="about-lead">Kindady's E-tail began as a passion project right here in Accra, born from my love for helping friends find pieces that truly fit their personalities. After years of being the go-to, I realized Ghana needed a more personal shopping experience.</p>
+                <p class="about-body">Every item in our collection is personally tested and selected. We focus on quality over quantity, choosing pieces that work for Ghanaian lifestyles - from our weather to our celebrations. I personally handle every order to ensure you get exactly what you love.</p>
 
                 <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem;">
                     <a class="btn btn-primary" href="https://wa.me/233595736002" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Chat on WhatsApp</a>
@@ -86,11 +86,11 @@
             <div class="foot-col">
                 <h4>Customer Care</h4>
                 <a href="/">Shop</a>
-                <a href="about.html">About Us</a>
-                <a href="orders.html">My Orders</a>
-                <a href="refund.html">Refunds &amp; Returns</a>
-                <a href="terms.html">Terms</a>
-                <a href="privacy.html">Privacy</a>
+                <a href="/about">About Us</a>
+                <a href="/orders">My Orders</a>
+                <a href="/refund">Refunds &amp; Returns</a>
+                <a href="/terms">Terms</a>
+                <a href="/privacy">Privacy</a>
             </div>
         </div>
         <div class="foot-copy">© <span id="copyright-year">2026</span> Kindady's e-tail · Powered by <a href="https://volantapex.vercel.app" target="_blank" rel="noopener">Volant Apex Digital</a></div>
@@ -98,5 +98,13 @@
 
     <div id="toast"></div>
     <script src="app.js"></script>
+<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+  <a href="/" data-nav="/" aria-label="Home"><i class="fas fa-house"></i><span>Home</span></a>
+  <button type="button" class="mobile-bottom-nav-theme" data-theme-btn onclick="toggleTheme()" aria-label="Toggle theme"><span class="theme-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span>Theme</span></button>
+  <button type="button" class="nav-item" onclick="if(typeof openCart==='function'){openCart()}else{location.href='/?cart=1'}" aria-label="Bag"><i class="fas fa-bag-shopping"></i><span>Bag</span><span class="cart-count" data-cart-count style="display:none">0</span></button>
+  <a href="/orders" data-nav="/orders" aria-label="Orders"><i class="fas fa-receipt"></i><span>Orders</span></a>
+  <a href="https://wa.me/233595736002" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i><span>Chat</span></a>
+</nav>
+<script>(function(){var p=location.pathname.replace(/\/$/,'')||'/';document.querySelectorAll('.mobile-bottom-nav [data-nav]').forEach(function(a){if(a.getAttribute('data-nav')===p)a.classList.add('active')});var c=getCartCount?getCartCount():0;document.querySelectorAll('[data-cart-count]').forEach(function(e){e.textContent=c;e.style.display=c>0?'grid':'none'})})();</script>
 </body>
 </html>

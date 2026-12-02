@@ -17,8 +17,8 @@
     <meta property="og:title" content="Privacy Policy — Kindady's e-tail">
     <meta property="og:description" content="How Kindady's e-tail collects, uses and protects your information.">
     <meta property="og:image" content="https://kindady-etail.vercel.app/images/kindady-logo.png">
-    <meta property="og:url" content="https://kindady-etail.vercel.app/privacy.html">
-    <link rel="canonical" href="https://kindady-etail.vercel.app/privacy.html">
+    <meta property="og:url" content="https://kindady-etail.vercel.app/privacy">
+    <link rel="canonical" href="https://kindady-etail.vercel.app/privacy">
 </head>
 <body>
 
@@ -32,11 +32,11 @@
                 <button class="menu-toggle" id="menuToggle" aria-label="Menu"><i class="fas fa-bars"></i></button>
                 <nav class="nav-links" id="navLinks">
                     <a href="/"><i class="fas fa-store"></i> Shop</a>
-                    <a href="about.html"><i class="fas fa-heart"></i> About Us</a>
-                    <a href="orders.html"><i class="fas fa-receipt"></i> My Orders</a>
-                    <a href="refund.html"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
-                    <a href="terms.html"><i class="fas fa-file-contract"></i> Terms</a>
-                    <a href="manage.html" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
+                    <a href="/about"><i class="fas fa-heart"></i> About Us</a>
+                    <a href="/orders"><i class="fas fa-receipt"></i> My Orders</a>
+                    <a href="/refund"><i class="fas fa-rotate-left"></i> Refunds &amp; Returns</a>
+                    <a href="/terms"><i class="fas fa-file-contract"></i> Terms</a>
+                    <a href="/manage" class="nav-mystore" style="display:none;"><i class="fas fa-chart-line"></i> Manage Store</a>
                 </nav>
             </div>
         </div>
@@ -90,10 +90,10 @@
             <div class="foot-col">
                 <h4>Customer Care</h4>
                 <a href="/">Shop</a>
-                <a href="about.html">About Us</a>
-                <a href="orders.html">My Orders</a>
-                <a href="refund.html">Refunds &amp; Returns</a>
-                <a href="terms.html">Terms</a>
+                <a href="/about">About Us</a>
+                <a href="/orders">My Orders</a>
+                <a href="/refund">Refunds &amp; Returns</a>
+                <a href="/terms">Terms</a>
                 <a href="mailto:kindadyetail@gmail.com">Email Us</a>
             </div>
         </div>
@@ -115,5 +115,13 @@
         if (year) year.textContent = new Date().getFullYear();
     })();
     </script>
+<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+  <a href="/" data-nav="/" aria-label="Home"><i class="fas fa-house"></i><span>Home</span></a>
+  <button type="button" class="mobile-bottom-nav-theme" data-theme-btn onclick="toggleTheme()" aria-label="Toggle theme"><span class="theme-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span>Theme</span></button>
+  <button type="button" class="nav-item" onclick="if(typeof openCart==='function'){openCart()}else{location.href='/?cart=1'}" aria-label="Bag"><i class="fas fa-bag-shopping"></i><span>Bag</span><span class="cart-count" data-cart-count style="display:none">0</span></button>
+  <a href="/orders" data-nav="/orders" aria-label="Orders"><i class="fas fa-receipt"></i><span>Orders</span></a>
+  <a href="https://wa.me/233595736002" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i><span>Chat</span></a>
+</nav>
+<script>(function(){var p=location.pathname.replace(/\/$/,'')||'/';document.querySelectorAll('.mobile-bottom-nav [data-nav]').forEach(function(a){if(a.getAttribute('data-nav')===p)a.classList.add('active')});var c=getCartCount?getCartCount():0;document.querySelectorAll('[data-cart-count]').forEach(function(e){e.textContent=c;e.style.display=c>0?'grid':'none'})})();</script>
 </body>
 </html>

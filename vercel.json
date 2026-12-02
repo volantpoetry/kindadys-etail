@@ -111,11 +111,6 @@
       "source": "/verify-email.html",
       "destination": "/verify-email",
       "permanent": true
-    },
-    {
-      "source": "/details.html",
-      "destination": "/details",
-      "permanent": true
     }
   ]
 }

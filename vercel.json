@@ -29,6 +29,10 @@
     {
       "source": "/details/:path*",
       "destination": "/details.html"
+    },
+    {
+      "source": "/details",
+      "destination": "/details.html"
     }
   ],
   "redirects": [

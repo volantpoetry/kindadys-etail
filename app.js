@@ -124,13 +124,13 @@ function renderAvatar() {
             el.style.width = 'auto';
             el.style.height = 'auto';
             el.style.borderRadius = '999px';
-            el.innerHTML = '<span class="nav-login-link">Log in</span>';
+            el.innerHTML = 'Log in'; el.style.padding='0.45rem .9rem'; el.style.border='1px solid var(--line)'; el.style.color='var(--primary)'; el.style.fontWeight='700'; el.style.fontSize='.82rem';
             el.title = 'Log in';
         }
         if (menu) menu.innerHTML = '';
         return;
     }
-    if (el) { el.style.width = ''; el.style.height = ''; el.style.borderRadius = ''; }
+    if (el) { el.style.width=''; el.style.height=''; el.style.borderRadius=''; el.style.padding=''; el.style.border=''; el.style.fontWeight=''; el.style.fontSize=''; }
     const photoURL = (userData && (userData.cachedAvatarURL || userData.photoURL)) || currentUser.photoURL || null;
     if (el) {
         const displayName = (userData && (userData.username || userData.displayName)) || currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : '') || 'User';

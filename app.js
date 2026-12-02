@@ -224,7 +224,7 @@ function updateMobileNavAuth() {
     if (signInLink) {
         signInLink.style.display = currentUser ? 'none' : '';
         if (!currentUser) {
-            signInLink.href = '/login?platform=mall&redirect=' + encodeURIComponent(location.pathname.split('/').pop() || 'index.html');
+            signInLink.href = '/login?platform=mall&redirect=' + encodeURIComponent(location.pathname + location.search + location.hash || '/');
         }
     }
     if (signOutLink) signOutLink.style.display = currentUser ? '' : 'none';
@@ -234,14 +234,14 @@ function updateMobileNavAuth() {
     if (sellLink) sellLink.style.display = 'none';
     if (myStoreLink) {
         myStoreLink.style.display = isKindady ? '' : 'none';
-        myStoreLink.href = 'manage.html';
+        myStoreLink.href = '/manage';
     }
 }
 
 initMobileNav();
 
 function requireAuth(redirect) {
-    const target = redirect || (location.pathname === '/' ? '/' : location.pathname.split('/').pop() || '/');
+    const target = redirect || (location.pathname + location.search + location.hash) || '/';
     window.location.href = '/login?platform=mall&redirect=' + encodeURIComponent(target);
 }
 
@@ -557,7 +557,8 @@ initTheme();
 document.addEventListener('DOMContentLoaded', ()=>updateThemeBtn(document.documentElement.getAttribute('data-theme')||'light'));
 
 function slugify(s){return String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,80)||'product';}
-function productHref(p){const slug=p.slug||slugify(p.title||'product'); return '/details/'+encodeURIComponent(slug)+'--'+encodeURIComponent(p.id);}
+function shortId(id){return String(id||'').replace(/[^a-zA-Z0-9]/g,'').slice(0,3).toLowerCase();}
+function productHref(p){const slug=p.slug||slugify(p.title||'product'); const sid=shortId(p.id); return '/details/'+encodeURIComponent(slug)+(sid?'--'+sid:'');}
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
     updateCartBadge();

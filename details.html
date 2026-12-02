@@ -94,8 +94,15 @@
     let qty = 1;
 
     async function loadProduct() {
-        let id = new URLSearchParams(location.search).get('id');
+        const sp = new URLSearchParams(location.search);
+        let id = sp.get('id');
         let slugHint = '';
+        const productParam = sp.get('product');
+        if (productParam) {
+          const seg = decodeURIComponent(productParam);
+          slugHint = seg.includes('--') ? seg.split('--').slice(0,-1).join('--') : seg;
+          id = seg.includes('--') ? seg.split('--').pop() : seg;
+        }
         const pathSegs = location.pathname.split('/').filter(Boolean);
         const lastSeg = pathSegs[pathSegs.length - 1] || '';
         const isDetailsRoute = pathSegs[0] === 'details' && pathSegs.length > 1;

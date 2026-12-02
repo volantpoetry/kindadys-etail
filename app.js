@@ -559,7 +559,7 @@ document.addEventListener('DOMContentLoaded', ()=>updateThemeBtn(document.docume
 function slugify(s){return String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'')||'product';}
 function shortSlug(s){const parts=slugify(s).split('-').filter(Boolean); let out=parts.slice(0,5).join('-'); if(out.length>45) out=out.slice(0,45).replace(/-+$/,''); return out||'product';}
 function shortId(id){return String(id||'').replace(/[^a-zA-Z0-9]/g,'').slice(0,3).toLowerCase();}
-function productHref(p){const slug=p.slug||shortSlug(p.title||'product'); const sid=shortId(p.id); return '/details/'+encodeURIComponent(slug)+(sid?'--'+sid:'');}
+function productHref(p){const slug=p.slug||shortSlug(p.title||'product'); const sid=shortId(p.id); return '/details.html?product='+encodeURIComponent(slug+(sid?'--'+sid:''));}
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
     updateCartBadge();

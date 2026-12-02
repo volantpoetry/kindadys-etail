@@ -388,6 +388,7 @@
     }
 
     function setCategory(key) {
+        if (viewWishlist) viewWishlist = false;
         activeCategory = key;
         renderChips();
         renderProducts();

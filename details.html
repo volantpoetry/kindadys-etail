@@ -253,7 +253,7 @@
                         <i class="fas fa-heart"></i> <span>${wished ? 'Saved to wishlist' : 'Save to wishlist'}</span>
                     </button>
                     <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;">
-                        <div style="font-size:.8rem;color:var(--ink-soft);"><i class="fab fa-whatsapp" style="color:#25D366;"></i> Need help with this item?</div>
+                        <div style="font-size:.88rem;color:var(--ink);font-weight:600;"><i class="fab fa-whatsapp" style="color:#25D366;"></i> Need help with this item?</div>
                         <a class="btn btn-ghost btn-sm" href="https://wa.me/233595736002?text=${encodeURIComponent('Hi Kindady, I have a question about: ' + (product.title||'this item') + ' (' + location.href + ')')}" target="_blank" rel="noopener">WhatsApp us</a>
                     </div>
                 </div>
@@ -380,19 +380,9 @@
 
     async function checkCanReview() {
         canLeaveReview = false;
-        try {
-            const snap = await db.collection('mall-orders').where('userId', '==', currentUser.uid).get();
-            let bought = false;
-            snap.forEach(doc => {
-                const d = doc.data();
-                if (d.orderStatus === 'cancelled') return;
-                if (Array.isArray(d.items) && d.items.some(it => it.productId === product.id)) bought = true;
-            });
-            const already = reviews.some(r => r.userId === currentUser.uid);
-            canLeaveReview = bought && !already;
-        } catch (err) {
-            console.warn('Can-review check error:', err);
-        }
+        if (!currentUser || !product) { renderReviews(); return; }
+        const already = reviews.some(r => r.userId === currentUser.uid);
+        canLeaveReview = !already;
         renderReviews();
     }
 

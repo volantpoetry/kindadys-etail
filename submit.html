@@ -199,25 +199,17 @@
                     <label>Product Title</label>
                     <input id="pTitle" placeholder="e.g. Shea Butter Pomade 250ml" maxlength="120" />
                 </div>
-                <div class="form-row-3">
+                                <div class="form-row-3">
                     <div class="form-field">
                         <label>Price (GHS)</label>
                         <input id="pPrice" type="number" min="0.01" step="0.01" placeholder="45.00" />
                     </div>
-                    <div class="form-field">
+                    <div class="form-field" id="pStockWrap">
                         <label>Stock</label>
-                        <input id="pStock" type="number" min="1" step="1" value="10" />
+                        <input id="pStock" type="number" min="0" step="1" value="10" />
                     </div>
                 </div>
-                <div class="form-field">
-                    <label>Tags / Categories <span style="font-weight:400;font-size:0.75rem;color:var(--ink-soft);">(select all that apply)</span></label>
-                    <div class="category-chips" id="pCatChips" style="margin-bottom:0.35rem;"></div>
-                    <div class="tag-add-row">
-                        <input id="pCustomTag" placeholder="Add your own tag, e.g. handmade, limited" maxlength="40" onkeydown="if(event.key==='Enter'){event.preventDefault();addPtag();}" />
-                        <button type="button" class="btn btn-ghost btn-sm" onclick="addPtag()"><i class="fas fa-plus"></i> Add tag</button>
-                    </div>
-                    <div class="custom-tags" id="pTagList"></div>
-                </div>
+                <label class="check-row"><input type="checkbox" id="pPreorder" onchange="togglePreorderUI()" /><div><div class="c-title">Preorder item</div><div class="c-sub">Customers can order now; item ships/becomes available later.</div></div></label>
                 <div class="form-field">
                     <label>Description</label>
                     <textarea id="pDesc" rows="3" placeholder="Size, ingredients, material, colour..." maxlength="800"></textarea>
@@ -743,7 +735,7 @@
         }
 
         if (!title || !price || price <= 0) { showToast('Enter a title and valid price.', 'error'); return; }
-        if (stock < 1) { showToast('Enter stock (minimum 1).', 'error'); return; }
+        if (!isPreorder && stock < 1) { showToast('Enter stock (minimum 1).', 'error'); return; }
         const hasImages = pendingImages.filter(Boolean).length > 0;
 
         const delivery = document.getElementById('pDelivery').checked;
@@ -795,8 +787,8 @@
                 delivery: delivery,
                 deliveryFee: delivery ? (parseFloat(document.getElementById('pDelFee').value) || 0) : 0,
                 deliveryRegions: delivery ? Array.from(selectedRegions) : [],
-                preorder: document.getElementById('pPreorder').checked,
-                status: currentUser.uid === KINDADY_STORE_ID ? ((document.getElementById('pPreorder').checked || stock > 0) ? 'active' : 'stockout') : 'pending',
+                preorder: isPreorder,
+                status: currentUser.uid === KINDADY_STORE_ID ? ((isPreorder || stock > 0) ? 'active' : 'stockout') : 'pending',
                 approvedAt: currentUser.uid === KINDADY_STORE_ID ? firebase.firestore.FieldValue.serverTimestamp() : null,
                 saleCount: 0,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()

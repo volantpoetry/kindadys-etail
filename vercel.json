@@ -27,8 +27,8 @@
       "destination": "/api/ssr"
     },
     {
-      "source": "/details/:slug",
-      "destination": "/details"
+      "source": "/details/:path*",
+      "destination": "/details.html"
     }
   ],
   "redirects": [

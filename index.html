@@ -830,13 +830,21 @@
         let lastError = null;
         for (let attempt = 1; attempt <= 6; attempt++) {
             try {
+                console.log('[finalize] attempt', attempt, ref);
                 const idToken = await currentUser.getIdToken(attempt > 1);
-                const response = await fetch(PAYSTACK_API_BASE + '/plaza-finalize-order', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reference: ref, tempRef: tempRef || '', idToken: idToken })
-                });
-                const body = await response.json().catch(() => null);
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 20000);
+                let response, body;
+                try {
+                    response = await fetch(PAYSTACK_API_BASE + '/plaza-finalize-order', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ reference: ref, tempRef: tempRef || '', idToken: idToken }),
+                        signal: controller.signal
+                    });
+                    body = await response.json().catch(() => null);
+                } finally { clearTimeout(timer); }
+                console.log('[finalize] response', response && response.status, body);
                 if (!body) { lastError = new Error('Empty response from server'); continue; }
 
                 if (body.success || body.alreadyFinalized) {

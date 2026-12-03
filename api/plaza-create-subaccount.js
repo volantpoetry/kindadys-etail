@@ -127,7 +127,7 @@ module.exports = async (req, res) => {
             account_number: accountNumber,
             metadata: {
                 userId: userId,
-                platform: 'volant-plaza',
+                platform: "Kindady's e-tail",
                 payoutType: payoutData.type
             }
         };

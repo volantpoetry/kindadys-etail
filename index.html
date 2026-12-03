@@ -779,7 +779,7 @@
                 amount: Math.round(totalGHS * 100),
                 currency: 'GHS',
                 bearer: 'account',
-                reference: ref,
+                // reference omitted: use Paystack-generated reference
                 metadata: {
                     custom_fields: [
                         { display_name: 'Items', variable_name: 'items', value: itemTitles },

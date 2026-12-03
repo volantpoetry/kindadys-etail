@@ -367,16 +367,20 @@
                 <button class="btn btn-primary btn-sm" style="margin-top:0.7rem;" onclick="submitReview()"><i class="fas fa-paper-plane"></i> Submit Review</button>
             </div>` : (currentUser ? '' : '<p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:1rem;">Bought this? <a href="#" onclick="requireAuth(\'/details?id=' + encodeURIComponent(product.id) + '\');return false;">Sign in</a> to review.</p>')}
 
-            ${reviews.length ? reviews.map(r => `
-                <div class="review-card">
-                    <div class="rc-head">
-                        <div class="rc-name">${escapeHtml(r.userName || r.userEmail || 'Buyer')}</div>
-                        <div class="rc-date">${new Date(ts(r.createdAt)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
-                    </div>
-                    ${starsHTML(r.rating)}
-                    ${r.comment ? `<div class="rc-comment" style="margin-top:0.4rem;">${escapeHtml(r.comment)}</div>` : ''}
-                </div>`).join('') : `<div class="empty-state" style="padding:2rem;"><i class="fas fa-comment-dots"></i><p>No reviews yet. Be the first to review after buying.</p></div>`}
-        `;
+            ${reviews.length ? reviews.map(r => {
+                const liked = currentUser && Array.isArray(r.likes) && r.likes.includes(currentUser.uid);
+                const canDelete = currentUser && (r.userId===currentUser.uid || currentUser.uid===KINDADY_STORE_ID);
+                const canReply = currentUser && currentUser.uid===KINDADY_STORE_ID;
+                return `<div class="review-card">
+                <div class="rc-head"><div class="rc-name">${escapeHtml(r.userName||r.userEmail||'Buyer')}</div><div class="rc-date">${new Date(ts(r.createdAt)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div></div>
+                ${starsHTML(r.rating)}
+                ${r.comment?`<div class="rc-comment" style="margin-top:0.4rem;">${escapeHtml(r.comment)}</div>`:''}
+                ${r.reply?`<div style="margin-top:.55rem;padding:.6rem .75rem;border-radius:10px;background:var(--primary-soft);color:var(--ink);font-size:.84rem;"><strong>Kindady:</strong> ${escapeHtml(r.reply)}</div>`:''}
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem;">
+                <button class="btn btn-ghost btn-sm" onclick="toggleReviewLike('${r.id}')"><i class="fas fa-thumbs-up"></i> ${liked?'Liked':'Like'} (${r.likeCount||0})</button>
+                ${canReply && !r.reply ? `<button class="btn btn-ghost btn-sm" onclick="replyReview('${r.id}')"><i class="fas fa-reply"></i> Reply</button>`:''}
+                ${canDelete ? `<button class="btn btn-ghost btn-sm" onclick="deleteReview('${r.id}')"><i class="fas fa-trash"></i> Remove</button>`:''}
+                </div></div>`;}).join('') : `<div class="empty-state" style="padding:2rem;"><i class="fas fa-comment-dots"></i><p>No reviews yet. Be the first to review.</p></div>`;
     }
 
     async function checkCanReview() {
@@ -423,6 +427,27 @@
         }
     }
 
+    async function toggleReviewLike(id){
+        if(!currentUser){ requireAuth(); return; }
+        const ref=db.collection('mall-reviews').doc(id);
+        const doc=await ref.get(); if(!doc.exists) return;
+        const d=doc.data(); const likes=Array.isArray(d.likes)?d.likes.slice():[];
+        const i=likes.indexOf(currentUser.uid); if(i>=0) likes.splice(i,1); else likes.push(currentUser.uid);
+        await ref.update({likes, likeCount: likes.length});
+        loadReviews();
+    }
+    async function replyReview(id){
+        const text=prompt('Reply to this review:'); if(!text) return;
+        await db.collection('mall-reviews').doc(id).update({reply:text.trim(), replyAuthor:'Kindady', replyAt: firebase.firestore.FieldValue.serverTimestamp()});
+        loadReviews();
+    }
+    async function deleteReview(id){
+        if(!confirm('Remove this review?')) return;
+        const r=reviews.find(x=>x.id===id);
+        await db.collection('mall-reviews').doc(id).delete();
+        if(r && r.rating){ await db.collection('mall-products').doc(product.id).update({ratingSum: firebase.firestore.FieldValue.increment(-Number(r.rating)||0), ratingCount: firebase.firestore.FieldValue.increment(-1)}).catch(()=>{}); }
+        loadReviews();
+    }
     function setMain(i, url) {
         const img = document.getElementById('mainImg') || document.querySelector('.main-img');
         if (url) img.src = url;

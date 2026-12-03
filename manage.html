@@ -658,7 +658,7 @@
             }
             const subaccountCode=result.subaccountCode;
             await db.collection('mall-sellers').doc(currentUser.uid).set({subaccountCode, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
-            await db.collection('users').doc(currentUser.uid).set({plazaSubaccountCode:subaccountCode, hasPlazaPayout:true, payoutDetails, commissionRate:10, feeBearer:'account'}, {merge:true});
+            await db.collection('users').doc(currentUser.uid).set({plazaSubaccountCode:subaccountCode, hasPlazaPayout:true, payoutDetails:payoutData, commissionRate:10, feeBearer:'account'}, {merge:true});
             try{ const prodSnap=await db.collection('mall-products').where('ownerId','==',currentUser.uid).get(); const batch=db.batch(); prodSnap.forEach(dc=>batch.update(dc.ref,{subaccountCode})); await batch.commit(); }catch(e){console.warn(e)}
             myStore.subaccountCode=subaccountCode; userData=Object.assign({},userData||{},{payoutDetails:payoutData}); renderPayout(); closePayoutModal(); showToast('Payout details updated.','success');
         }catch(e){ console.error(e); showToast('Could not update payout.','error'); }

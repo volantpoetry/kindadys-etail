@@ -404,7 +404,7 @@ function refreshWishButtons() {
 }
 
 // ===== PWA INSTALL PROMPT =====
-const INSTALL_PROMPT_KEY = 'kindady_install_prompt_seen_at';
+const INSTALL_PROMPT_KEY = 'kindady_install_prompt_v2_seen_at';
 const INSTALL_PROMPT_INTERVAL = 12 * 60 * 60 * 1000;
 let deferredInstallPrompt = null;
 
@@ -412,7 +412,12 @@ function isAppInstalled() {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
+function isIosDevice() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
 function canOfferInstall() {
+    if (isAppInstalled()) return false;
     try {
         const seen = Number(localStorage.getItem(INSTALL_PROMPT_KEY) || 0);
         return !seen || (Date.now() - seen) >= INSTALL_PROMPT_INTERVAL;
@@ -425,43 +430,61 @@ function markInstallPromptSeen() {
     try { localStorage.setItem(INSTALL_PROMPT_KEY, String(Date.now())); } catch (e) {}
 }
 
-function hideInstallPrompt() {
+function removeInstallPrompt() {
     const el = document.getElementById('installPrompt');
-    if (el) el.classList.remove('show');
+    if (el) el.remove();
+}
+
+function hideInstallPrompt(remember) {
+    if (remember) markInstallPromptSeen();
+    const el = document.getElementById('installPrompt');
+    if (!el) return;
+    el.classList.remove('show');
+    setTimeout(() => {
+        if (el && !el.classList.contains('show')) el.remove();
+    }, 220);
 }
 
 function showInstallPrompt() {
-    if (!deferredInstallPrompt || isAppInstalled() || !canOfferInstall()) return;
+    if (isAppInstalled() || !canOfferInstall()) return;
+    const ios = isIosDevice();
+    const native = !!deferredInstallPrompt;
+    if (!native && !ios) return;
     let el = document.getElementById('installPrompt');
     if (!el) {
         el = document.createElement('div');
         el.id = 'installPrompt';
         el.className = 'install-prompt';
         el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-live', 'polite');
+        el.setAttribute('aria-modal', 'false');
+        el.setAttribute('aria-label', 'Install Kindady');
+        const copy = native
+            ? 'Shop faster from your home screen.'
+            : 'Tap the Share button, then choose Add to Home Screen.';
         el.innerHTML = `
             <img src="icons/kindady-icon.png" alt="" class="install-prompt-icon">
             <div class="install-prompt-copy">
-                <strong>Install Kindady's e-tail</strong>
-                <span>Shop faster from your home screen.</span>
+                <strong>Install Kindady</strong>
+                <span>${copy}</span>
             </div>
-            <button type="button" class="install-prompt-btn" id="installNow">Install</button>
+            <button type="button" class="install-prompt-btn" id="installNow">${native ? 'Install' : 'Got it'}</button>
             <button type="button" class="install-prompt-close" id="installLater" aria-label="Not now">&times;</button>
         `;
         document.body.appendChild(el);
         el.querySelector('#installNow').addEventListener('click', async () => {
+            if (!deferredInstallPrompt) {
+                hideInstallPrompt(true);
+                return;
+            }
             const promptEvent = deferredInstallPrompt;
-            hideInstallPrompt();
-            markInstallPromptSeen();
-            if (!promptEvent) return;
-            promptEvent.prompt();
-            try { await promptEvent.userChoice; } catch (e) {}
             deferredInstallPrompt = null;
+            hideInstallPrompt(true);
+            try {
+                promptEvent.prompt();
+                await promptEvent.userChoice;
+            } catch (e) {}
         });
-        el.querySelector('#installLater').addEventListener('click', () => {
-            markInstallPromptSeen();
-            hideInstallPrompt();
-        });
+        el.querySelector('#installLater').addEventListener('click', () => hideInstallPrompt(true));
     }
     requestAnimationFrame(() => el.classList.add('show'));
     markInstallPromptSeen();
@@ -471,17 +494,27 @@ window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', showInstallPrompt, { once: true });
+        document.addEventListener('DOMContentLoaded', () => setTimeout(showInstallPrompt, 1200), { once: true });
     } else {
-        showInstallPrompt();
+        setTimeout(showInstallPrompt, 1200);
     }
 });
 
 window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
     markInstallPromptSeen();
-    hideInstallPrompt();
+    hideInstallPrompt(false);
+    removeInstallPrompt();
 });
+
+// iOS Safari never fires beforeinstallprompt, so show the Add to Home Screen hint.
+if (isIosDevice() && !isAppInstalled() && canOfferInstall()) {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => setTimeout(showInstallPrompt, 2200), { once: true });
+    } else {
+        setTimeout(showInstallPrompt, 2200);
+    }
+}
 
 // ===== SERVICE WORKER (offline shell) =====
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

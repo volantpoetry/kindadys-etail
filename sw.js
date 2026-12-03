@@ -1,4 +1,4 @@
-const CACHE = 'kindady-etail-v26'
+const CACHE = 'kindady-etail-v27'
 
 const CORE = [
     '/',
@@ -16,6 +16,8 @@ const CORE = [
     '/terms',
     '/privacy',
     '/manifest.json',
+    '/icons/icon-192.png',
+    '/icons/icon-512.png',
     '/icons/kindady-icon.png',
     '/images/kindady-logo.png',
     'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap',

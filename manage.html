@@ -7,6 +7,8 @@
     <meta name="description" content="Manage your Kindady's e-tail store, products and orders.">
     <meta name="robots" content="noindex, nofollow">
     <link rel="manifest" href="manifest.json">
+    <meta name="application-name" content="Kindady">
+    <meta name="apple-mobile-web-app-title" content="Kindady">
         <link rel="icon" type="image/png" href="images/kindady-logo.png">
     <link rel="apple-touch-icon" href="icons/kindady-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -270,8 +272,12 @@
 
     function renderStats() {
         const activeCount = myProducts.filter(p => p.status !== 'deleted').length;
-        const released = myOrders.filter(o => o.orderStatus === 'completed');
-        const earnings = released.reduce((s, o) => s + (Number(o.amount) || 0), 0);
+        const paidOrders = myOrders.filter(o => {
+            if (o.orderStatus === 'cancelled') return false;
+            const payment = String(o.paymentStatus || o.status || '').toLowerCase();
+            return payment === 'paid' || payment === 'success' || o.paid === true || !!o.paymentRef || !!o.ref;
+        });
+        const earnings = paidOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0);
         const pending = myOrders.filter(o => !['completed', 'cancelled'].includes(o.orderStatus)).length;
         document.getElementById('statsRow').innerHTML = `
             <div class="stat"><div class="n">${activeCount}</div><div class="l">Products</div></div>

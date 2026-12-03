@@ -237,7 +237,9 @@ module.exports = async (req, res) => {
           ? (itemTitle
             ? 'Item "' + itemTitle + '" in your order #' + shortRef(order, orderId) + ' is now ' + label + '.'
             : 'Your order #' + shortRef(order, orderId) + ' is now ' + label + '.')
-          : 'The preorder item "' + itemTitle + '" in order #' + shortRef(order, orderId) + ' is expected ' + (eta || 'soon') + '.',
+          : (eta
+            ? 'The preorder item "' + itemTitle + '" in order #' + shortRef(order, orderId) + ' is now expected ' + eta + '.'
+            : 'The preorder arrival date for "' + itemTitle + '" in order #' + shortRef(order, orderId) + ' was cleared.'),
         orderId: String(orderId),
         ref: order.paymentRef || order.ref || '',
         read: false,
@@ -249,10 +251,14 @@ module.exports = async (req, res) => {
     }
 
     try {
-      if (applied.length) {
+      if (applied.length || etaChanged) {
         const statuses = [...new Set(applied.map(a => a.status))];
-        const emailStatus = statuses.length === 1 ? statuses[0] : 'processing';
-        const itemTitle = !isBulk && items[index] ? (items[index].title || '') : '';
+        const emailStatus = applied.length
+          ? (statuses.length === 1 ? statuses[0] : (orderStatus === 'processing' ? 'updated' : orderStatus))
+          : 'preorder_eta';
+        const emailIndex = !isBulk ? index : (applied.length === 1 ? applied[0].index : -1);
+        const emailItem = emailIndex >= 0 ? items[emailIndex] : null;
+        const itemTitle = emailItem ? (emailItem.title || '') : '';
         let to = '';
         if (order.userId) {
           try {
@@ -262,18 +268,27 @@ module.exports = async (req, res) => {
         }
         if (!to) to = String((order.shipping && order.shipping.email) || order.userEmail || '');
         if (to) {
-          const { sendOrderStatusEmail } = require('../lib/kindady-email');
-          const result = await sendOrderStatusEmail({
+          const { sendOrderStatusEmail, sendPreorderEtaEmail } = require('../lib/kindady-email');
+          const common = {
             to,
             name: (order.shipping && (order.shipping.fullname || order.shipping.name)) || '',
             reference: order.paymentRef || order.ref || orderId,
-            status: emailStatus,
             itemTitle,
             orderId: String(orderId),
             sellerName: order.sellerName,
             items: items,
             total: order.amount
-          });
+          };
+          const result = applied.length
+            ? await sendOrderStatusEmail({
+              ...common,
+              status: emailStatus,
+              preorderEta: emailItem ? (emailItem.preorderEta || '') : ''
+            })
+            : await sendPreorderEtaEmail({
+              ...common,
+              preorderEta: eta
+            });
           await orderRef.set({
             lastStatusEmailAt: admin.firestore.FieldValue.serverTimestamp(),
             lastStatusEmailStatus: emailStatus,

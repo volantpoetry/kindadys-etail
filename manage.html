@@ -576,11 +576,14 @@
                     <div style="width:44px;height:44px;border-radius:50%;background:${found ? 'var(--accent-soft)' : 'var(--danger-bg)'};color:${found ? 'var(--accent)' : 'var(--danger)'};display:grid;place-items:center;"><i class="fas fa-${found ? 'info' : 'exclamation'}"></i></div>
                     <div>
                         ${inner}
-                        <a class="btn btn-primary btn-sm" style="margin-top:0.4rem;" href="/submit?setup=1"><i class="fas fa-edit"></i> ${found ? 'Review & activate' : 'Set up payouts'}</a>
+                        <button class="btn btn-primary btn-sm" style="margin-top:0.4rem;" onclick="openPayoutModal()"><i class="fas fa-edit"></i> ${found ? 'Review & activate' : 'Set up payouts'}</button>
                     </div>
                 </div>`;
         }
     }
+
+    function openPayoutModal(){ document.getElementById('payoutModal').classList.add('active'); }
+    function closePayoutModal(){ document.getElementById('payoutModal').classList.remove('active'); }
 
     function buildCategorySelects() {
         const opts = PLAZA_CATEGORIES.map(c => `<option value="${c.key}">${c.label}</option>`).join('');

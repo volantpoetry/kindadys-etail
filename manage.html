@@ -571,7 +571,7 @@
                     <div style="flex:1;">
                         <div style="font-weight:600;">Payouts active</div>
                         <div style="font-size:0.82rem;color:var(--ink-soft);">${dest ? escapeHtml(dest) : 'Subaccount ' + escapeHtml(myStore.subaccountCode)} · sales settle to your MoMo/bank</div>
-                        <a class="btn btn-outline btn-sm" style="margin-top:0.4rem;" href="/submit?setup=1"><i class="fas fa-edit"></i> Update payout details</a>
+                        <button class="btn btn-outline btn-sm" style="margin-top:0.4rem;" type="button" onclick="openPayoutModal()"><i class="fas fa-edit"></i> Update payout details</button>
                     </div>
                 </div>`;
         } else {

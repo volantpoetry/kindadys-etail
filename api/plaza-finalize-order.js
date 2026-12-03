@@ -19,6 +19,7 @@
 // ============================================================
 
 const { db, verifyToken } = require('../lib/plaza-admin');
+const { sendOrderEmails } = require('../lib/kindady-email');
 
 function firebaseNow(admin) {
     return admin.firestore.FieldValue.serverTimestamp();
@@ -32,7 +33,7 @@ function cleanPhone(p) {
 }
 
 async function verifyPaystack(reference, email, expectedAmountPaise) {
-    const PLAZA_PAYSTACK_SECRET_KEY = (process.env.PLAZA_PAYSTACK_SECRET_KEY || process.env.MALL_PAYSTACK_SECRET_KEY);
+    const PLAZA_PAYSTACK_SECRET_KEY = (process.env.PLAZA_PAYSTACK_SECRET_KEY || process.env.MALL_PAYSTACK_SECRET_KEY || process.env.PAYSTACK_SECRET_KEY || process.env.PAYSTACK_PRIVATE_KEY);
     if (!PLAZA_PAYSTACK_SECRET_KEY) {
         return { ok: false, message: 'Payment service is not configured for Volant Plaza.' };
     }
@@ -240,7 +241,7 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
 
         transaction.update(
             adminDb.collection('mall-checkouts').doc(reference),
-            { status: 'finalized', finalizedAt: firebaseNow(admin), orderIds, amount: expectedPaise / 100 }
+            { status: 'finalized', finalizedAt: firebaseNow(admin), orderIds, amount: expectedPaise / 100, emailStatus: 'pending' }
         );
 
         return orderIds;
@@ -258,6 +259,16 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
         };
     }
 
+        const emailPayload = { reference, customerEmail: checkoutEmail, customerName: (shipping && (shipping.fullname||shipping.name)) || '', shipping, orders: Object.keys(perSeller).map(sId=>({ amount: perSeller[sId].amount, items: perSeller[sId].items })) };
+    try {
+        const checkoutRef = adminDb.collection('mall-checkouts').doc(reference);
+        const cSnap = await checkoutRef.get();
+        const cData = cSnap.exists ? cSnap.data()||{} : {};
+        if(!cData.emailSentAt){
+            const emailRes = await sendOrderEmails(emailPayload);
+            await checkoutRef.set({ emailSentAt: firebaseNow(require('firebase-admin')), emailStatus: 'sent', emailResult: JSON.parse(JSON.stringify(emailRes)) }, { merge:true });
+        }
+    } catch(e){ console.error('Order email error:', e); try{ await adminDb.collection('mall-checkouts').doc(reference).set({ emailStatus:'failed', emailError:String(e.message||e).slice(0,500) }, {merge:true}); }catch(_){} }
     return { ok: true, statusCode: 200, orderIds, reference, amount: expectedPaise / 100, message: 'Order confirmed.' };
 }
 

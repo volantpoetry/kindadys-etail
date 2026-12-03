@@ -348,39 +348,37 @@
         if (ratingEl) {
             if (reviews.length) {
                 const avg = reviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / reviews.length;
-                ratingEl.innerHTML = `${starsHTML(avg)} <span>${avg.toFixed(1)} · ${reviews.length} review${reviews.length === 1 ? '' : 's'}</span>`;
+                ratingEl.innerHTML = starsHTML(avg) + ' <span>' + avg.toFixed(1) + ' ? ' + reviews.length + ' review' + (reviews.length === 1 ? '' : 's') + '</span>';
             } else {
-                ratingEl.innerHTML = `<span class="stars off">★★★★★</span> <span>No reviews yet</span>`;
+                ratingEl.innerHTML = '<span class="stars off">?????</span> <span>No reviews yet</span>';
             }
         }
-
         const sec = document.getElementById('reviewsSection');
-        sec.innerHTML = `
-            <div class="section-head"><h2>Reviews</h2></div>
-            ${canLeaveReview ? `
-            <div class="review-form">
-                <h3>Rate this product</h3>
-                <div class="rating-input" id="ratingInput">
-                    ${[1,2,3,4,5].map(n => `<button type="button" class="star-btn ${n <= myRating ? 'on' : ''}" onclick="setReviewRating(${n})">★</button>`).join('')}
-                </div>
-                <textarea id="reviewText" rows="2" style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:12px;resize:vertical;" placeholder="Share your experience..."></textarea>
-                <button class="btn btn-primary btn-sm" style="margin-top:0.7rem;" onclick="submitReview()"><i class="fas fa-paper-plane"></i> Submit Review</button>
-            </div>` : (currentUser ? '' : '<p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:1rem;">Bought this? <a href="#" onclick="requireAuth(\'/details?id=' + encodeURIComponent(product.id) + '\');return false;">Sign in</a> to review.</p>')}
-
-            ${reviews.length ? reviews.map(r => {
-                const liked = currentUser && Array.isArray(r.likes) && r.likes.includes(currentUser.uid);
-                const canDelete = currentUser && (r.userId===currentUser.uid || currentUser.uid===KINDADY_STORE_ID);
-                const canReply = currentUser && currentUser.uid===KINDADY_STORE_ID;
-                return `<div class="review-card">
-                <div class="rc-head"><div class="rc-name">${escapeHtml(r.userName||r.userEmail||'Buyer')}</div><div class="rc-date">${new Date(ts(r.createdAt)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div></div>
-                ${starsHTML(r.rating)}
-                ${r.comment?`<div class="rc-comment" style="margin-top:0.4rem;">${escapeHtml(r.comment)}</div>`:''}
-                ${r.reply?`<div style="margin-top:.55rem;padding:.6rem .75rem;border-radius:10px;background:var(--primary-soft);color:var(--ink);font-size:.84rem;"><strong>Kindady:</strong> ${escapeHtml(r.reply)}</div>`:''}
-                <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem;">
-                <button class="btn btn-ghost btn-sm" onclick="toggleReviewLike('${r.id}')"><i class="fas fa-thumbs-up"></i> ${liked?'Liked':'Like'} (${r.likeCount||0})</button>
-                ${canReply && !r.reply ? `<button class="btn btn-ghost btn-sm" onclick="replyReview('${r.id}')"><i class="fas fa-reply"></i> Reply</button>`:''}
-                ${canDelete ? `<button class="btn btn-ghost btn-sm" onclick="deleteReview('${r.id}')"><i class="fas fa-trash"></i> Remove</button>`:''}
-                </div></div>`;}).join('') : `<div class="empty-state" style="padding:2rem;"><i class="fas fa-comment-dots"></i><p>No reviews yet. Be the first to review.</p></div>`;
+        let html = '<div class="section-head"><h2>Reviews</h2></div>';
+        if (canLeaveReview) {
+            html += '<div class="review-form"><h3>Rate this product</h3><div class="rating-input" id="ratingInput">' +
+                [1,2,3,4,5].map(n => '<button type="button" class="star-btn ' + (n <= myRating ? 'on' : '') + '" onclick="setReviewRating(' + n + ')">?</button>').join('') +
+                '</div><textarea id="reviewText" rows="2" style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:12px;resize:vertical;" placeholder="Share your experience..."></textarea>' +
+                '<button class="btn btn-primary btn-sm" style="margin-top:0.7rem;" onclick="submitReview()"><i class="fas fa-paper-plane"></i> Submit Review</button></div>';
+        } else if (!currentUser) {
+            html += '<p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:1rem;">Bought this? <a href="#" onclick="requireAuth(\'/details?id=' + encodeURIComponent(product.id) + '\');return false;">Sign in</a> to review.</p>';
+        }
+        html += reviews.length ? reviews.map(r => {
+            const liked = currentUser && Array.isArray(r.likes) && r.likes.includes(currentUser.uid);
+            const canDelete = currentUser && (r.userId===currentUser.uid || currentUser.uid===KINDADY_STORE_ID);
+            const canReply = currentUser && currentUser.uid===KINDADY_STORE_ID;
+            return '<div class="review-card">' +
+                '<div class="rc-head"><div class="rc-name">' + escapeHtml(r.userName||r.userEmail||'Buyer') + '</div><div class="rc-date">' + new Date(ts(r.createdAt)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + '</div></div>' +
+                starsHTML(r.rating) +
+                (r.comment ? '<div class="rc-comment" style="margin-top:0.4rem;">' + escapeHtml(r.comment) + '</div>' : '') +
+                (r.reply ? '<div style="margin-top:.55rem;padding:.6rem .75rem;border-radius:10px;background:var(--primary-soft);color:var(--ink);font-size:.84rem;"><strong>Kindady:</strong> ' + escapeHtml(r.reply) + '</div>' : '') +
+                '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem;">' +
+                '<button class="btn btn-ghost btn-sm" onclick="toggleReviewLike(\'' + r.id + '\')"><i class="fas fa-thumbs-up"></i> ' + (liked?'Liked':'Like') + ' (' + (r.likeCount||0) + ')</button>' +
+                (canReply && !r.reply ? '<button class="btn btn-ghost btn-sm" onclick="replyReview(\'' + r.id + '\')"><i class="fas fa-reply"></i> Reply</button>' : '') +
+                (canDelete ? '<button class="btn btn-ghost btn-sm" onclick="deleteReview(\'' + r.id + '\')"><i class="fas fa-trash"></i> Remove</button>' : '') +
+                '</div></div>';
+        }).join('') : '<div class="empty-state" style="padding:2rem;"><i class="fas fa-comment-dots"></i><p>No reviews yet. Be the first to review.</p></div>';
+        sec.innerHTML = html;
     }
 
     async function checkCanReview() {

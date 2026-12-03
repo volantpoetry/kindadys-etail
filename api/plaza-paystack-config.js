@@ -22,8 +22,8 @@ module.exports = async (req, res) => {
         return res.status(405).json({ success: false, message: 'Method not allowed. Use GET.' });
     }
 
-    const publicKey = (process.env.PLAZA_PAYSTACK_PUBLIC_KEY || process.env.MALL_PAYSTACK_PUBLIC_KEY) || '';
-    const secretKey = (process.env.PLAZA_PAYSTACK_SECRET_KEY || process.env.MALL_PAYSTACK_SECRET_KEY) || '';
+    const publicKey = (process.env.PLAZA_PAYSTACK_PUBLIC_KEY || process.env.MALL_PAYSTACK_PUBLIC_KEY || process.env.PAYSTACK_PUBLIC_KEY) || '';
+    const secretKey = (process.env.PLAZA_PAYSTACK_SECRET_KEY || process.env.MALL_PAYSTACK_SECRET_KEY || process.env.PAYSTACK_SECRET_KEY || process.env.PAYSTACK_PRIVATE_KEY) || '';
 
     return res.status(200).json({
         success: !!publicKey,

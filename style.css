@@ -998,7 +998,8 @@ input, select, textarea { font-family: inherit; font-size: 0.95rem; }
 .foot-col h4 { color: #fff; font-size: 0.95rem; margin-bottom: 0.8rem; }
 .foot-col a { display: block; color: #d9d2f4; font-size: 0.88rem; padding: 0.25rem 0; transition: color 0.15s ease, transform 0.15s ease; }
 .foot-col a:hover { color: var(--accent); transform: translateX(2px); }
-.foot-copy { text-align: center; margin-top: 2.2rem; font-size: 0.78rem; color: #a89dd6; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 1.2rem; }
+.foot-copy { text-align: center; margin-top: 2.2rem; font-size: 0.78rem; color: #a89dd6; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 1.2rem; display:flex; flex-wrap:wrap; justify-content:center; gap:.2rem .35rem; }
+.foot-copy span{white-space:nowrap;}
 .foot-copy a { color: #fff; font-weight: 600; }
 
 @media (max-width: 860px) {

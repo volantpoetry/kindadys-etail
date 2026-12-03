@@ -599,6 +599,22 @@
     }
     function getBankCode(bankName){ return ({gcb:'058',ecobank:'050','standard chartered':'052',absa:'070',republic:'061',fidelity:'059','first atlantic':'054',access:'064',zenith:'057',uba:'075',gtbank:'056',stanbic:'076',prudential:'060',fbn:'071','bank of africa':'066'})[(bankName||'').toLowerCase().trim()]||null; }
     function togglePayout(){ const type=document.getElementById('payoutType').value; document.getElementById('payout-momo').style.display=type==='momo'?'':'none'; document.getElementById('payout-bank').style.display=type==='bank'?'':'none'; }
+    let initialPayoutSnapshot='';
+    function payoutSnapshot(){
+        const type=document.getElementById('payoutType').value;
+        if(type==='bank') return JSON.stringify({type,bankName:document.getElementById('bankName').value||'',accountNumber:(document.getElementById('bankAccount').value||'').trim(),accountHolderName:(document.getElementById('accountHolder').value||'').trim()});
+        return JSON.stringify({type:'momo',network:document.getElementById('momoNetwork').value||'mtn',phoneNumber:(document.getElementById('momoPhone').value||'').trim(),accountHolderName:(document.getElementById('momoHolder').value||'').trim()});
+    }
+    function syncPayoutSaveState(){
+        const btn=document.getElementById('savePayoutBtn'); if(!btn) return;
+        const changed = payoutSnapshot() !== initialPayoutSnapshot;
+        btn.disabled = !changed;
+        btn.style.opacity = changed ? '1' : '.55';
+        btn.style.cursor = changed ? 'pointer' : 'not-allowed';
+    }
+    function wirePayoutChangeWatch(){
+        ['payoutType','momoNetwork','momoPhone','momoHolder','bankName','bankAccount','accountHolder'].forEach(id=>{ const el=document.getElementById(id); if(el && !el.dataset.watch){ el.dataset.watch='1'; el.addEventListener('input',syncPayoutSaveState); el.addEventListener('change',syncPayoutSaveState); }});
+    }
     function openPayoutModal(){
         document.getElementById('bankName').innerHTML = bankOptions();
         const pd = (userData && userData.payoutDetails) || null;
@@ -608,22 +624,26 @@
             if(pd.type==='bank'){ document.getElementById('bankName').value=pd.bankName||''; document.getElementById('bankAccount').value=pd.accountNumber||''; document.getElementById('accountHolder').value=pd.accountHolderName||''; }
             if(pd.type==='momo'){ document.getElementById('momoNetwork').value=pd.network||'mtn'; document.getElementById('momoPhone').value=pd.phoneNumber||''; document.getElementById('momoHolder').value=pd.accountHolderName||''; }
         } else { document.getElementById('payoutType').value='momo'; togglePayout(); }
+        wirePayoutChangeWatch();
+        initialPayoutSnapshot = payoutSnapshot();
+        syncPayoutSaveState();
         document.getElementById('payoutModal').classList.add('active');
     }
     function closePayoutModal(){ document.getElementById('payoutModal').classList.remove('active'); }
     async function savePayoutDetails(){
         if(!currentUser || !myStore) return;
+        if(payoutSnapshot() === initialPayoutSnapshot){ showToast('No payout changes to save.','info'); return; }
         const btn=document.getElementById('savePayoutBtn'); btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Saving...';
         const type=document.getElementById('payoutType').value;
         let payoutData={type};
         if(type==='momo'){
             const phone=document.getElementById('momoPhone').value.trim(); const network=document.getElementById('momoNetwork').value; const name=document.getElementById('momoHolder').value.trim();
-            if(!phone||!name){ showToast('Fill MoMo number and account name.','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details'; return; }
+            if(!phone||!name){ showToast('Fill MoMo number and account name.','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details'; syncPayoutSaveState(); return; }
             payoutData={type:'momo',phoneNumber:phone,network,accountHolderName:name};
         } else {
             const bankName=document.getElementById('bankName').value; const accountNumber=document.getElementById('bankAccount').value.trim(); const name=document.getElementById('accountHolder').value.trim();
             const bankCode=getBankCode(bankName);
-            if(!bankCode||!accountNumber||!name){ showToast('Fill bank, account number, and account name.','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details'; return; }
+            if(!bankCode||!accountNumber||!name){ showToast('Fill bank, account number, and account name.','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details'; syncPayoutSaveState(); return; }
             payoutData={type:'bank',bankName,bankCode,accountNumber,accountHolderName:name};
         }
         try{
@@ -640,9 +660,9 @@
             await db.collection('mall-sellers').doc(currentUser.uid).set({subaccountCode, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
             await db.collection('users').doc(currentUser.uid).set({plazaSubaccountCode:subaccountCode, hasPlazaPayout:true, payoutDetails, commissionRate:10, feeBearer:'account'}, {merge:true});
             try{ const prodSnap=await db.collection('mall-products').where('ownerId','==',currentUser.uid).get(); const batch=db.batch(); prodSnap.forEach(dc=>batch.update(dc.ref,{subaccountCode})); await batch.commit(); }catch(e){console.warn(e)}
-            myStore.subaccountCode=subaccountCode; userData=Object.assign({},userData||{},{payoutDetails}); renderPayout(); closePayoutModal(); showToast('Payout details updated.','success');
+            myStore.subaccountCode=subaccountCode; userData=Object.assign({},userData||{},{payoutDetails:payoutData}); renderPayout(); closePayoutModal(); showToast('Payout details updated.','success');
         }catch(e){ console.error(e); showToast('Could not update payout.','error'); }
-        btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details';
+        btn.innerHTML='<i class="fas fa-save"></i> Save payout details'; syncPayoutSaveState();
     }
 
     function buildCategorySelects() {

@@ -28,6 +28,14 @@ function firebaseIncrement(admin, n) {
     return admin.firestore.FieldValue.increment(n);
 }
 
+// Marks an expected business rejection (stock/product) so the client does not
+// retry it, while genuine server/Firestore errors stay retryable (500).
+function businessError(message) {
+    const err = new Error(message);
+    err.business = true;
+    return err;
+}
+
 function cleanPhone(p) {
     return String(p || '').replace(/\s+/g, '');
 }
@@ -192,11 +200,11 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
         const stockDeltas = [];
         for (let i = 0; i < requested.length; i++) {
             const snap = tProdSnap[i];
-            if (!snap.exists) throw new Error('A product in your cart no longer exists.');
+            if (!snap.exists) throw businessError('A product in your cart no longer exists.');
             const p = snap.data();
             if (resolved[i].preorder) continue;
             if (Number(p.stock || 0) < requested[i].qty) {
-                throw new Error('Not enough stock for "' + (p.title || 'item') + '".');
+                throw businessError('Not enough stock for "' + (p.title || 'item') + '".');
             }
             stockDeltas.push({ doc: snap.ref, qty: requested[i].qty });
         }
@@ -229,7 +237,9 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
                 userPhone: (shipping && cleanPhone(shipping.phone)) || checkout.phone || checkout.email || '',
                 paymentStatus: 'paid',
                 orderStatus: 'processing',
-                trace: [{ status: 'paid', at: firebaseNow(admin), note: 'Payment received and order placed.' }],
+                // Firestore rejects serverTimestamp() inside arrays, so use a
+                // concrete timestamp for the trace entry.
+                trace: [{ status: 'paid', at: admin.firestore.Timestamp.now(), note: 'Payment received and order placed.' }],
                 purchasedAt: firebaseNow(admin)
             });
             orderIds.push(orderRef.id);
@@ -279,7 +289,7 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
         console.error('Finalise transaction error:', e);
         return {
             ok: false,
-            statusCode: 409,
+            statusCode: (e && e.business) ? 409 : 500,
             message: e.message || 'Could not complete your order. Your payment is safe - contact support with reference ' + reference
         };
     }

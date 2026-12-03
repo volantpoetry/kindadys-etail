@@ -911,6 +911,10 @@
                 else {
                     db.collection('mall-checkouts').doc(ref).set({ status: 'failed', error: String(body.message || 'unknown').slice(0, 500), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
                     showToast((body.message || 'Order could not be confirmed.') + ' Ref: ' + ref, 'error');
+                    // Payment already succeeded at Paystack. Send the buyer to
+                    // My Orders rather than leaving them able to pay again.
+                    const failedQuery = 'ref=' + encodeURIComponent(ref) + (tempRef ? '&tempRef=' + encodeURIComponent(tempRef) : '');
+                    setTimeout(() => { location.href = '/orders?' + failedQuery; }, 4000);
                     return false;
                 }
             } catch (error) {

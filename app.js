@@ -430,9 +430,23 @@ function markInstallPromptSeen() {
     try { localStorage.setItem(INSTALL_PROMPT_KEY, String(Date.now())); } catch (e) {}
 }
 
+function getInstallBackdrop() {
+    let b = document.getElementById('installPromptBackdrop');
+    if (!b) {
+        b = document.createElement('div');
+        b.id = 'installPromptBackdrop';
+        b.className = 'install-prompt-backdrop';
+        b.addEventListener('click', () => hideInstallPrompt(true));
+        document.body.appendChild(b);
+    }
+    return b;
+}
+
 function removeInstallPrompt() {
     const el = document.getElementById('installPrompt');
     if (el) el.remove();
+    const b = document.getElementById('installPromptBackdrop');
+    if (b) b.remove();
 }
 
 function hideInstallPrompt(remember) {
@@ -440,8 +454,11 @@ function hideInstallPrompt(remember) {
     const el = document.getElementById('installPrompt');
     if (!el) return;
     el.classList.remove('show');
+    const b = document.getElementById('installPromptBackdrop');
+    if (b) b.classList.remove('show');
     setTimeout(() => {
         if (el && !el.classList.contains('show')) el.remove();
+        if (b && !b.classList.contains('show')) b.remove();
     }, 220);
 }
 
@@ -450,13 +467,14 @@ function showInstallPrompt() {
     const ios = isIosDevice();
     const native = !!deferredInstallPrompt;
     if (!native && !ios) return;
+    const backdrop = getInstallBackdrop();
     let el = document.getElementById('installPrompt');
     if (!el) {
         el = document.createElement('div');
         el.id = 'installPrompt';
         el.className = 'install-prompt';
         el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-modal', 'false');
+        el.setAttribute('aria-modal', 'true');
         el.setAttribute('aria-label', 'Install Kindady');
         const copy = native
             ? 'Shop faster from your home screen.'
@@ -486,9 +504,18 @@ function showInstallPrompt() {
         });
         el.querySelector('#installLater').addEventListener('click', () => hideInstallPrompt(true));
     }
-    requestAnimationFrame(() => el.classList.add('show'));
+    requestAnimationFrame(() => {
+        el.classList.add('show');
+        backdrop.classList.add('show');
+    });
     markInstallPromptSeen();
 }
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const el = document.getElementById('installPrompt');
+    if (el && el.classList.contains('show')) hideInstallPrompt(true);
+});
 
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();

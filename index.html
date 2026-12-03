@@ -663,13 +663,20 @@
             }
 
             console.log('[checkout] refreshing cart from server', items.length);
-            const checked = await Promise.race([
-                refreshCartFromServer(items),
-                new Promise((_, rej) => setTimeout(() => rej(new Error('Cart refresh timed out. Please check connection and retry.')), 15000))
-            ]);
+            let checked;
+            try {
+                checked = await Promise.race([
+                    refreshCartFromServer(items),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('Cart refresh timed out')), 12000))
+                ]);
+            } catch (e) {
+                console.warn('[checkout] refresh failed, proceeding with local cart', e);
+                showToast('Could not verify latest stock - proceeding with your cart.', 'info');
+                checked = { items: items, issues: [] };
+            }
             items = checked.items;
-            if (checked.issues.length) showToast(checked.issues[0], 'error');
-            if (!items.length) { showToast('Your cart is empty after refresh.', 'error'); return; }
+            if (checked.issues && checked.issues.length) showToast(checked.issues[0], 'error');
+            if (!items.length) { showToast('Your cart is empty.', 'error'); return; }
 
             const total = cartTotals();
             console.log('[checkout] starting paystack', total);

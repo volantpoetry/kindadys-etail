@@ -16,6 +16,10 @@
       "memory": 1024,
       "maxDuration": 30
     },
+    "api/plaza-update-order-status.js": {
+      "memory": 1024,
+      "maxDuration": 30
+    },
     "api/plaza-webhook.js": {
       "memory": 1024,
       "maxDuration": 30

@@ -463,26 +463,26 @@
         const o = myOrders.find(x => x.id === id);
         if (!o) return;
         try {
-            const trace = Array.isArray(o.trace) ? o.trace.slice() : [];
-            trace.push({ status: status, at: firebase.firestore.Timestamp.now(), note: 'Updated by seller' });
-            await db.collection('mall-orders').doc(id).update({ orderStatus: status, trace: trace, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+            const idToken = await currentUser.getIdToken();
+            const res = await fetch(PAYSTACK_API_BASE + '/plaza-update-order-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idToken, orderId: id, status })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) throw new Error(data.message || 'Update failed');
             o.orderStatus = status;
+            const trace = Array.isArray(o.trace) ? o.trace.slice() : [];
+            trace.push({ status: status, at: new Date(), note: 'Updated by seller' });
             o.trace = trace;
             renderStats();
-            // notify the buyer of the update
-            db.collection('notifications').add({
-                userId: o.userId || '_',
-                type: 'order_status',
-                title: 'Order update: ' + (STATUS_LABELS[status] || status),
-                body: 'Your order #' + String(o.ref || id).slice(0, 18) + ' from ' + (o.sellerName || 'the store') + ' is now ' + (STATUS_LABELS[status] || status) + '.',
-                orderId: id,
-                ref: o.paymentRef || o.ref || '',
-                read: false,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            }).catch(e => console.warn('Buyer notification failed:', e));
             showToast('Order marked ' + (STATUS_LABELS[status] || status) + '.', 'success');
             renderOrders();
-        } catch (e) { console.error(e); showToast('Update failed.', 'error'); }
+        } catch (e) {
+            console.error(e);
+            renderOrders();
+            showToast(e.message || 'Update failed.', 'error');
+        }
     }
 
     function switchTab(tab) {

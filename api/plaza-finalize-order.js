@@ -289,7 +289,7 @@ module.exports = async (req, res) => {
     // Always respond with JSON so the browser callback never hangs on a
     // killed/crashed invocation (that surfaces as "Failed to fetch").
     try {
-        const { reference, idToken, checkout } = req.body || {};
+        const { reference, idToken, tempRef } = req.body || {};
         if (!reference) return res.status(400).json({ success: false, message: 'Reference is required.' });
 
         let decoded;
@@ -301,7 +301,19 @@ module.exports = async (req, res) => {
         }
 
         const adminDb = db();
-        const checkoutDoc = await adminDb.collection('mall-checkouts').doc(reference).get();
+        let checkoutRef = adminDb.collection('mall-checkouts').doc(reference);
+        let checkoutDoc = await checkoutRef.get();
+        if (!checkoutDoc.exists && tempRef) {
+            const tempDoc = await adminDb.collection('mall-checkouts').doc(String(tempRef)).get();
+            if (tempDoc.exists) {
+                const tempData = tempDoc.data() || {};
+                if (String(tempData.userId || '') !== String(decoded.uid)) {
+                    return res.status(403).json({ success: false, message: 'Checkout does not belong to this account.' });
+                }
+                await checkoutRef.set(Object.assign({}, tempData, { tempRef: String(tempRef), paystackReference: reference, updatedAt: new Date() }), { merge: true });
+                checkoutDoc = await checkoutRef.get();
+            }
+        }
         if (!checkoutDoc.exists) {
             return res.status(400).json({ success: false, message: 'Checkout session not found for this reference.' });
         }

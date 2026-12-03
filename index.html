@@ -817,7 +817,7 @@
         });
     }
 
-    async function completeCheckoutOnServer(ref) {
+    async function completeCheckoutOnServer(ref, tempRef) {
         showToast('Payment received ? confirming your order...', 'info');
         const statusEl = document.getElementById('checkoutBtn');
         if (statusEl) statusEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Confirming payment...';
@@ -835,6 +835,7 @@
 
                 if (body.success || body.alreadyFinalized) {
                     db.collection('mall-checkouts').doc(ref).set({ status: 'finalized_client', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+                    if (tempRef && tempRef !== ref) db.collection('mall-checkouts').doc(tempRef).set({ status: 'finalized_to_paystack_ref', paystackReference: ref, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
                     saveCartItems([]);
                     window.__shipping = null;
                     renderCart();

@@ -104,8 +104,8 @@
                 <a href="/refund">Refunds &amp; Returns</a>
                 <a href="/terms">Terms</a>
                 <a href="/privacy">Privacy</a>
-                <a href="mailto:kindadyetail@gmail.com">Email Us</a>
-                <a href="tel:+233595736002"><i class="fas fa-phone"></i> +233 59 573 6002</a>
+                <a class="foot-contact" href="mailto:kindadyetail@gmail.com">Email Us</a>
+                <a class="foot-contact" href="tel:+233595736002"><i class="fas fa-phone"></i> +233 59 573 6002</a>
             </div>
         </div>
         <div class="foot-copy">© <span id="copyright-year">2026</span> Kindady's e-tail · Powered by <a href="https://volantapex.vercel.app" target="_blank" rel="noopener">Volant Apex Digital</a></div>
@@ -589,36 +589,6 @@
         if(prior.address) document.getElementById('shipAddress').value = prior.address;
     }
 
-async function refreshCartFromServer(items) {
-        const refreshed = [];
-        const issues = [];
-        for (const item of items) {
-            const snap = await db.collection('mall-products').doc(item.id).get();
-            if (!snap.exists) { issues.push(`${item.title} is no longer available.`); continue; }
-            const p = normalizeProduct(Object.assign({ id: snap.id }, snap.data()));
-            if (!['active', 'stockout', 'approved'].includes(p.status)) { issues.push(`${p.title} is no longer available.`); continue; } const isPreorder = !!p.preorder;
-            const qty = isPreorder ? Math.max(1, Number(item.qty) || 1) : Math.max(1, Math.min(Number(item.qty) || 1, Number(p.stock) || 1));
-            let fulfillment = item.fulfillment === 'delivery' ? 'delivery' : 'pickup';
-            if (fulfillment === 'delivery' && !p.delivery) fulfillment = p.pickup ? 'pickup' : 'delivery';
-            if (fulfillment === 'pickup' && !p.pickup) fulfillment = p.delivery ? 'delivery' : 'pickup';
-            if (fulfillment === 'delivery' && !p.delivery) { issues.push(`${p.title} cannot be delivered.`); continue; }
-            if (fulfillment === 'pickup' && !p.pickup) { issues.push(`${p.title} is pickup-only unavailable.`); continue; }
-            if (qty !== item.qty) issues.push(`${p.title} quantity adjusted to ${qty}.`);
-            if (Number(p.price) !== Number(item.price) || Number(p.deliveryFee || 0) !== Number(item.deliveryFee || 0) || fulfillment !== item.fulfillment) {
-                issues.push(`${p.title} was updated. Please review your cart.`);
-            }
-            refreshed.push({
-                id: p.id, title: p.title, price: Number(p.price) || 0, currency: p.currency || 'GHS', qty,
-                sellerId: p.ownerId, sellerName: p.storeName || BRAND, sellerSub: p.subaccountCode || '', cat: p.category || 'other',
-                image: (p.images && p.images[0]) || '', fulfillment, pickupLocation: p.pickupLocation || '',
-                deliveryFee: p.delivery ? (Number(p.deliveryFee) || 0) : 0, allowsPickup: !!p.pickup, allowsDelivery: !!p.delivery, preorder: !!p.preorder
-            });
-        }
-        saveCartItems(refreshed);
-        renderCart();
-        return { items: refreshed, issues };
-    }
-
     async function beginCheckout() {
         if (isProcessingPayment) return;
         if (!currentUser) {
@@ -641,16 +611,21 @@ async function refreshCartFromServer(items) {
 
             const hasDelivery = items.some(item => item.fulfillment === 'delivery');
             if (hasDelivery) {
-                const name = (document.getElementById('shipName') || {}).value || '';
-                const phone = (document.getElementById('shipPhone') || {}).value || '';
-                const region = (document.getElementById('shipRegion') || {}).value || '';
-                const city = (document.getElementById('shipCity') || {}).value || '';
-                const address = (document.getElementById('shipAddress') || {}).value || '';
-                if (!name || !phone || !address) {
-                    showToast('Please complete the delivery details.', 'error');
+                const ship = captureShippingValues();
+                const missing = [];
+                if(!ship.name.trim()) missing.push('Full name');
+                if(!ship.phone.trim()) missing.push('Phone');
+                if(!ship.address.trim()) missing.push('Address');
+                if(missing.length){
+                    const msg = 'Complete delivery details: ' + missing.join(', ');
+                    showToast(msg, 'error');
+                    const err = document.getElementById('shipError');
+                    if(err){ err.textContent = msg; err.style.display='block'; err.scrollIntoView({behavior:'smooth',block:'center'}); }
+                    else { document.getElementById('shipSection')?.scrollIntoView({behavior:'smooth',block:'center'}); }
                     return;
                 }
-                window.__shipping = { name, phone, region, city, address };
+                const err = document.getElementById('shipError'); if(err){ err.style.display='none'; err.textContent=''; }
+                window.__shipping = { fullname: ship.name.trim(), name: ship.name.trim(), phone: ship.phone.trim(), region: ship.region.trim(), city: ship.city.trim(), address: ship.address.trim(), email: currentUser.email||'' };
             } else {
                 window.__shipping = null;
             }

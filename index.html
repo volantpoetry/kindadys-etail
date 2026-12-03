@@ -635,11 +635,6 @@
         button.disabled = true;
         button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking items...';
         try {
-            const checked = await refreshCartFromServer(items);
-            items = checked.items;
-            if (checked.issues.length) showToast(checked.issues[0], 'error');
-            if (!items.length) return;
-
             const hasDelivery = items.some(item => item.fulfillment === 'delivery');
             if (hasDelivery) {
                 const ship = captureShippingValues();
@@ -660,6 +655,11 @@
             } else {
                 window.__shipping = null;
             }
+
+            const checked = await refreshCartFromServer(items);
+            items = checked.items;
+            if (checked.issues.length) showToast(checked.issues[0], 'error');
+            if (!items.length) return;
 
             const total = cartTotals();
             await payWithPaystack(total.total, currentUser.email, items);

@@ -105,8 +105,27 @@
         else { document.getElementById('gate').style.display = ''; document.getElementById('ordersSec').style.display = 'none'; }
     }
 
-    const statusLabels = { processing: 'Processing', ready: 'Ready for pickup', shipped: 'Shipped', completed: 'Delivered', cancelled: 'Cancelled' };
-    const statusClasses = { processing: 'processing', ready: 'ready', shipped: 'shipped', completed: 'completed', cancelled: 'cancelled' };
+    const statusLabels = { processing: 'Processing', awaiting_preorder: 'Awaiting preorder', partially_fulfilled: 'Partially fulfilled', ready: 'Ready for pickup', shipped: 'Shipped', completed: 'Delivered', cancelled: 'Cancelled' };
+    const statusClasses = { processing: 'processing', awaiting_preorder: 'preorder', partially_fulfilled: 'shipped', ready: 'ready', shipped: 'shipped', completed: 'completed', cancelled: 'cancelled' };
+    const itemStatusLabels = { processing: 'Processing', preordered: 'Preordered', sourcing: 'Sourcing', in_transit: 'In transit', arrived: 'Arrived', ready: 'Ready', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
+    const itemStatusClasses = { processing: 'processing', preordered: 'preorder', sourcing: 'preorder', in_transit: 'shipped', arrived: 'ready', ready: 'ready', shipped: 'shipped', delivered: 'completed', cancelled: 'cancelled' };
+
+    function itemStatusOf(o, it) {
+        if (it.itemStatus) return it.itemStatus;
+        const s = o.orderStatus;
+        if (s === 'completed') return 'delivered';
+        if (s === 'cancelled') return 'cancelled';
+        if (s === 'shipped' || s === 'partially_fulfilled') return 'shipped';
+        if (s === 'ready') return 'ready';
+        return it.preorder ? 'preordered' : 'processing';
+    }
+
+    function formatEta(value) {
+        if (!value) return 'TBC';
+        const text = String(value);
+        const d = new Date(text.length === 10 ? text + 'T00:00:00' : text);
+        return isNaN(d.getTime()) ? text : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
 
     async function loadOrders() {
         const params = new URLSearchParams(location.search);
@@ -137,15 +156,22 @@
                         </div>
                         <span class="status-badge ${statusClasses[o.orderStatus] || 'processing'}">${statusLabels[o.orderStatus] || o.orderStatus}</span>
                     </div>
-                    ${o.items.map(it => `
+                    ${o.items.map(it => {
+                        const st = itemStatusOf(o, it);
+                        return `
                         <div class="order-item">
                             <div class="oi-img">${it.image ? `<img src="${escapeHtml(it.image)}" alt="">` : `<i class="fas fa-box-open" style="color:#b7aad9;"></i>`}</div>
                             <div style="flex:1;">
                                 <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(it.title)}</div>
                                 <div style="font-size:0.78rem;color:var(--ink-soft);">${it.qty} × ${formatGHS(it.price)}${it.fulfillment === 'delivery' ? ' · + ' + formatGHS(it.deliveryFee) + ' delivery' : ' · pickup'}</div>
+                                <div style="margin-top:.35rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;">
+                                    <span class="status-badge ${itemStatusClasses[st] || 'processing'}">${itemStatusLabels[st] || st}</span>
+                                    ${it.preorder ? `<span class="status-badge preorder">Preorder${it.preorderEta ? ' · ' + escapeHtml(formatEta(it.preorderEta)) : ''}</span>` : ''}
+                                </div>
                             </div>
                             <strong>${formatGHS((it.price * it.qty) + (it.fulfillment === 'delivery' ? (it.deliveryFee || 0) : 0))}</strong>
-                        </div>`).join('')}
+                        </div>`;
+                    }).join('')}
                     <div class="order-meta">
                         ${o.shipping ? `
                             <span class="lab"><i class="fas fa-truck"></i> Delivered to</span>
@@ -155,7 +181,7 @@
                     </div>
                     ${(o.trace && o.trace.length) ? `
                     <div class="order-trace">
-                        ${o.trace.map(t => `<div class="tr-step"><span class="tr-dot"></span><span class="tr-txt">${escapeHtml(statusLabels[t.status] || t.status)}</span><span class="tr-note">${escapeHtml(t.note || '')}</span></div>`).join('')}
+                        ${o.trace.map(t => `<div class="tr-step"><span class="tr-dot"></span><span class="tr-txt">${escapeHtml(itemStatusLabels[t.status] || statusLabels[t.status] || t.status)}${t.itemTitle ? ' · ' + escapeHtml(t.itemTitle) : ''}</span><span class="tr-note">${escapeHtml(t.note || '')}</span></div>`).join('')}
                     </div>` : ''}
                 </div>`).join('');
         } catch (err) {

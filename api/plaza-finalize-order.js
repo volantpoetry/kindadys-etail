@@ -138,7 +138,8 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
             pickupLocation: (p.pickupLocation || '').trim(),
             ownerId: p.ownerId,
             sellerSub: p.subaccountCode || '',
-            preorder: !!p.preorder
+            preorder: !!p.preorder,
+            preorderEta: (p.preorderEta || '').trim()
         });
     }
 
@@ -214,6 +215,7 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
             const meta = sellerMeta[sId];
             const orderRef = adminDb.collection('mall-orders').doc();
             const lineItems = perSeller[sId].items.map(it => ({
+                lineId: it.productId + '::' + it.fulfillment,
                 productId: it.productId,
                 title: it.title,
                 price: it.price,
@@ -222,7 +224,10 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
                 image: it.image,
                 fulfillment: it.fulfillment,
                 deliveryFee: it.deliveryFee,
-                pickupLocation: it.pickupLocation || ''
+                pickupLocation: it.pickupLocation || '',
+                preorder: !!it.preorder,
+                preorderEta: it.preorderEta || '',
+                itemStatus: it.preorder ? 'preordered' : 'processing'
             }));
             transaction.set(orderRef, {
                 userId: userId,
@@ -236,7 +241,7 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
                 amount: perSeller[sId].amount,
                 userPhone: (shipping && cleanPhone(shipping.phone)) || checkout.phone || checkout.email || '',
                 paymentStatus: 'paid',
-                orderStatus: 'processing',
+                orderStatus: lineItems.every(it => it.preorder) ? 'awaiting_preorder' : 'processing',
                 // Firestore rejects serverTimestamp() inside arrays, so use a
                 // concrete timestamp for the trace entry.
                 trace: [{ status: 'paid', at: admin.firestore.Timestamp.now(), note: 'Payment received and order placed.' }],

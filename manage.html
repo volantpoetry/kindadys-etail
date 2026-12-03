@@ -272,11 +272,11 @@
         const activeCount = myProducts.filter(p => p.status !== 'deleted').length;
         const released = myOrders.filter(o => o.orderStatus === 'completed');
         const earnings = released.reduce((s, o) => s + (Number(o.amount) || 0), 0);
-        const pending = myOrders.filter(o => o.orderStatus === 'processing').length;
+        const pending = myOrders.filter(o => !['completed', 'cancelled'].includes(o.orderStatus)).length;
         document.getElementById('statsRow').innerHTML = `
             <div class="stat"><div class="n">${activeCount}</div><div class="l">Products</div></div>
             <div class="stat"><div class="n">${myOrders.length}</div><div class="l">Total Orders</div></div>
-            <div class="stat"><div class="n">${pending}</div><div class="l">Pending</div></div>
+            <div class="stat"><div class="n">${pending}</div><div class="l">Open orders</div></div>
             <div class="stat"><div class="n" style="color:var(--success);">${formatGHS(earnings)}</div><div class="l">Earned</div></div>
         `;
     }
@@ -416,8 +416,87 @@
         finally { const saveBtn=document.querySelector('#modalBackdrop .btn-primary'); if(saveBtn){saveBtn.disabled=false; saveBtn.innerHTML='<i class="fas fa-save"></i> Save Changes';} }
     }
 
-    const ALL_STATUSES = ['processing', 'ready', 'shipped', 'completed', 'cancelled'];
-    const STATUS_LABELS = { processing: 'Processing', ready: 'Ready for pickup', shipped: 'Shipped', completed: 'Delivered', cancelled: 'Cancelled' };
+    const ORDER_STATUS_LABELS = {
+        processing: 'Processing',
+        awaiting_preorder: 'Awaiting preorder',
+        partially_fulfilled: 'Partially fulfilled',
+        ready: 'Ready for pickup',
+        shipped: 'Shipped',
+        completed: 'Delivered',
+        cancelled: 'Cancelled'
+    };
+    const ORDER_STATUS_CLASSES = {
+        processing: 'processing',
+        awaiting_preorder: 'preorder',
+        partially_fulfilled: 'shipped',
+        ready: 'ready',
+        shipped: 'shipped',
+        completed: 'completed',
+        cancelled: 'cancelled'
+    };
+    const ITEM_STATUS_LABELS = {
+        processing: 'Processing',
+        preordered: 'Preordered',
+        sourcing: 'Sourcing',
+        in_transit: 'In transit',
+        arrived: 'Arrived',
+        ready: 'Ready',
+        shipped: 'Shipped',
+        delivered: 'Delivered',
+        cancelled: 'Cancelled'
+    };
+    const ITEM_STATUS_CLASSES = {
+        processing: 'processing',
+        preordered: 'preorder',
+        sourcing: 'preorder',
+        in_transit: 'shipped',
+        arrived: 'ready',
+        ready: 'ready',
+        shipped: 'shipped',
+        delivered: 'completed',
+        cancelled: 'cancelled'
+    };
+    const INSTOCK_ITEM_STATUSES = ['processing', 'ready', 'shipped', 'delivered', 'cancelled'];
+    const PREORDER_ITEM_STATUSES = ['preordered', 'sourcing', 'in_transit', 'arrived', 'ready', 'shipped', 'delivered', 'cancelled'];
+    let orderUpdateBusy = false;
+
+    function itemIsPreorder(it) {
+        if (typeof it.preorder === 'boolean') return it.preorder;
+        const p = myProducts.find(x => x.id === (it.productId || it.id));
+        return !!(p && p.preorder);
+    }
+
+    function itemStatusOf(o, it) {
+        if (it.itemStatus) return it.itemStatus;
+        const s = o.orderStatus;
+        if (s === 'completed') return 'delivered';
+        if (s === 'cancelled') return 'cancelled';
+        if (s === 'shipped' || s === 'partially_fulfilled') return 'shipped';
+        if (s === 'ready') return 'ready';
+        return itemIsPreorder(it) ? 'preordered' : 'processing';
+    }
+
+    function formatEta(value) {
+        if (!value) return 'TBC';
+        const text = String(value);
+        const d = new Date(text.length === 10 ? text + 'T00:00:00' : text);
+        return isNaN(d.getTime()) ? text : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function itemControls(o, it, idx) {
+        const st = itemStatusOf(o, it);
+        const pre = itemIsPreorder(it);
+        const statuses = pre ? PREORDER_ITEM_STATUSES : INSTOCK_ITEM_STATUSES;
+        const options = statuses.map(s => `<option value="${s}" ${st === s ? 'selected' : ''}>${ITEM_STATUS_LABELS[s] || s}</option>`).join('');
+        const selectStyle = 'border:1px solid var(--line);padding:0.25rem 0.55rem;border-radius:30px;font-size:0.72rem;font-weight:600;background:var(--card,#fff);';
+        return `<div style="margin-top:.45rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;">
+            <span class="status-badge ${ITEM_STATUS_CLASSES[st] || 'processing'}">${ITEM_STATUS_LABELS[st] || st}</span>
+            <select aria-label="Update item status" style="${selectStyle}" ${orderUpdateBusy ? 'disabled' : ''} onchange="setItemStatus('${o.id}', ${idx}, this.value)">${options}</select>
+            ${pre ? `<span style="font-size:.72rem;color:var(--ink-soft);margin-left:.15rem;">Arrives</span>
+            <input type="date" aria-label="Preorder arrival date" value="${escapeHtml(it.preorderEta || '')}" ${orderUpdateBusy ? 'disabled' : ''} style="border:1px solid var(--line);padding:0.2rem 0.4rem;border-radius:8px;font-size:0.72rem;" onchange="setItemEta('${o.id}', ${idx}, this.value)">
+            <span style="font-size:.72rem;color:var(--ink-soft);">${escapeHtml(formatEta(it.preorderEta))}</span>` : ''}
+        </div>`;
+    }
 
     function renderOrders() {
         const list = document.getElementById('orderList');
@@ -432,16 +511,15 @@
                         <div class="order-ref">#${escapeHtml(String(o.ref || o.id).slice(0, 18))}</div>
                         <div class="order-date">${new Date(o.purchasedAt && o.purchasedAt.toDate ? o.purchasedAt.toDate() : Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
                     </div>
-                    <select class="status-badge" onchange="setOrderStatus('${o.id}', this.value)" style="border:1px solid var(--line);padding:0.3rem 0.7rem;border-radius:30px;font-size:0.78rem;font-weight:600;">
-                        ${ALL_STATUSES.map(s => `<option value="${s}" ${o.orderStatus === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
-                    </select>
+                    <span class="status-badge ${ORDER_STATUS_CLASSES[o.orderStatus] || 'processing'}">${ORDER_STATUS_LABELS[o.orderStatus] || o.orderStatus}</span>
                 </div>
-                ${o.items.map(it => `
+                ${o.items.map((it, idx) => `
                     <div class="order-item">
                         <div class="oi-img">${it.image ? `<img src="${escapeHtml(it.image)}" alt="">` : `<i class="fas fa-box-open" style="color:#b7aad9;"></i>`}</div>
-                        <div style="flex:1;">
-                            <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(it.title)}</div>
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(it.title)} ${itemIsPreorder(it) ? '<span class="status-badge preorder" style="margin-left:.35rem;">Preorder</span>' : ''}</div>
                             <div style="font-size:0.78rem;color:var(--ink-soft);">${it.qty} × ${formatGHS(it.price)}${it.fulfillment === 'delivery' ? ' · + ' + formatGHS(it.deliveryFee) + ' delivery' : ' · pickup'}</div>
+                            ${itemControls(o, it, idx)}
                         </div>
                         <strong>${formatGHS((it.price * it.qty) + (it.fulfillment === 'delivery' ? (it.deliveryFee || 0) : 0))}</strong>
                     </div>`).join('')}
@@ -454,34 +532,73 @@
                     </div>
                     ${(o.trace && o.trace.length) ? `
                     <div class="order-trace">
-                        ${o.trace.map(t => `<div class="tr-step"><span class="tr-dot"></span><span class="tr-txt">${escapeHtml(STATUS_LABELS[t.status] || t.status)}</span><span class="tr-note">${escapeHtml(t.note || '')}</span></div>`).join('')}
+                        ${o.trace.map(t => `<div class="tr-step"><span class="tr-dot"></span><span class="tr-txt">${escapeHtml(ITEM_STATUS_LABELS[t.status] || ORDER_STATUS_LABELS[t.status] || t.status)}${t.itemTitle ? ' · ' + escapeHtml(t.itemTitle) : ''}</span><span class="tr-note">${escapeHtml(t.note || '')}</span></div>`).join('')}
                     </div>` : ''}
                 </div>`).join('');
     }
 
-    async function setOrderStatus(id, status) {
-        const o = myOrders.find(x => x.id === id);
-        if (!o) return;
+    async function refreshOrders() {
+        const ordSnap = await db.collection('mall-orders')
+            .where('sellerId', '==', currentUser.uid)
+            .orderBy('purchasedAt', 'desc')
+            .limit(50)
+            .get();
+        myOrders = [];
+        ordSnap.forEach(doc => { const d = doc.data(); myOrders.push({ id: doc.id, ...d }); });
+        renderStats();
+        renderOrders();
+    }
+
+    async function setItemStatus(orderId, index, status) {
+        if (orderUpdateBusy) { renderOrders(); return; }
+        const o = myOrders.find(x => x.id === orderId);
+        if (!o || !o.items || !o.items[index]) return;
+        const item = o.items[index];
+        orderUpdateBusy = true;
+        renderOrders();
         try {
             const idToken = await currentUser.getIdToken();
             const res = await fetch(PAYSTACK_API_BASE + '/plaza-update-order-status', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ idToken, orderId: id, status })
+                body: JSON.stringify({ idToken, orderId, itemIndex: index, status })
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.success) throw new Error(data.message || 'Update failed');
-            o.orderStatus = status;
-            const trace = Array.isArray(o.trace) ? o.trace.slice() : [];
-            trace.push({ status: status, at: new Date(), note: 'Updated by seller' });
-            o.trace = trace;
-            renderStats();
-            showToast('Order marked ' + (STATUS_LABELS[status] || status) + '.', 'success');
-            renderOrders();
+            await refreshOrders();
+            showToast(item.title + ' marked ' + (ITEM_STATUS_LABELS[status] || status) + '.', 'success');
         } catch (e) {
             console.error(e);
-            renderOrders();
             showToast(e.message || 'Update failed.', 'error');
+        } finally {
+            orderUpdateBusy = false;
+            renderOrders();
+        }
+    }
+
+    async function setItemEta(orderId, index, eta) {
+        if (orderUpdateBusy) { renderOrders(); return; }
+        const o = myOrders.find(x => x.id === orderId);
+        if (!o || !o.items || !o.items[index]) return;
+        orderUpdateBusy = true;
+        renderOrders();
+        try {
+            const idToken = await currentUser.getIdToken();
+            const res = await fetch(PAYSTACK_API_BASE + '/plaza-update-order-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idToken, orderId, itemIndex: index, preorderEta: eta })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) throw new Error(data.message || 'Could not save date');
+            await refreshOrders();
+            showToast(eta ? 'Preorder date saved.' : 'Preorder date cleared.', 'success');
+        } catch (e) {
+            console.error(e);
+            showToast(e.message || 'Could not save date.', 'error');
+        } finally {
+            orderUpdateBusy = false;
+            renderOrders();
         }
     }
 

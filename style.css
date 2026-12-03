@@ -884,6 +884,7 @@ input, select, textarea { font-family: inherit; font-size: 0.95rem; }
 .status-badge.processing { background: var(--accent-soft); color: var(--accent); }
 .status-badge.completed { background: var(--success-bg); color: var(--success); }
 .status-badge.cancelled { background: var(--danger-bg); color: var(--danger); }
+.status-badge.preorder { background: rgba(245, 158, 11, 0.14); color: #b45309; }
 .order-item { display: flex; gap: 0.8rem; align-items: center; padding: 0.5rem 0; }
 .order-item .oi-img { width: 46px; height: 46px; border-radius: 8px; overflow: hidden; background: var(--primary-soft); display: grid; place-items: center; }
 .order-item .oi-img img { width: 100%; height: 100%; object-fit: cover; }

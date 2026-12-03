@@ -127,7 +127,7 @@
                 <strong style="font-size:1.05rem;">Total</strong> <strong style="float:right;font-size:1.05rem;" id="cartGrandTotal">GHS 0.00</strong>
                 <div class="clear-both"></div>
             </div>
-            <button class="btn btn-primary btn-block" id="checkoutBtn" onclick="beginCheckout()">
+            <button type="button" class="btn btn-primary btn-block" id="checkoutBtn" onclick="beginCheckout(); return false;">
                 <i class="fas fa-lock"></i> Checkout with Paystack
             </button>
             <div class="checkout-trust">
@@ -559,6 +559,10 @@
             address: (document.getElementById('shipAddress')||{}).value || (window.__shipping||{}).address || ''
         };
     }
+    function persistShippingValues(){
+        const ship = captureShippingValues();
+        window.__shipping = { fullname: ship.name.trim(), name: ship.name.trim(), phone: ship.phone.trim(), region: ship.region.trim(), city: ship.city.trim(), address: ship.address.trim(), email: (currentUser && currentUser.email) || '' };
+    }
     function renderShipping() {
         const items = getCartItems();
         const hasDelivery = items.some(item => item.fulfillment === 'delivery');
@@ -566,19 +570,19 @@
         const prior = captureShippingValues();
         const existing = document.getElementById('shipSection');
         if (existing) existing.remove();
-        if (!hasDelivery) return;
+        if (!hasDelivery) { window.__shipping = null; return; }
         const section = document.createElement('div');
         section.id = 'shipSection';
         section.className = 'ship-section';
         section.innerHTML = `
             <h4><i class="fas fa-truck"></i> Delivery Details</h4>
-            <div class="form-field"><label>Full Name</label><input id="shipName" placeholder="Recipient name" /></div>
-            <div class="form-field"><label>Phone (MTN/Telecel)</label><input id="shipPhone" placeholder="0244 000 000" /></div>
+            <div class="form-field"><label>Full Name</label><input id="shipName" placeholder="Recipient name" autocomplete="name" /></div>
+            <div class="form-field"><label>Phone (MTN/Telecel)</label><input id="shipPhone" placeholder="0244 000 000" autocomplete="tel" /></div>
             <div class="form-row">
                 <div class="form-field"><label>Region</label><select id="shipRegion">${regionOptions.map(region => `<option>${region}</option>`).join('')}</select></div>
-                <div class="form-field"><label>City / Town</label><input id="shipCity" placeholder="e.g. Kumasi" /></div>
+                <div class="form-field"><label>City / Town</label><input id="shipCity" placeholder="e.g. Kumasi" autocomplete="address-level2" /></div>
             </div>
-            <div class="form-field"><label>Delivery Address</label><textarea id="shipAddress" rows="2" placeholder="House number, street, landmark"></textarea></div>
+            <div class="form-field"><label>Delivery Address</label><textarea id="shipAddress" rows="2" placeholder="House number, street, landmark" autocomplete="street-address"></textarea></div>
             <div id="shipError" style="display:none;color:#b42318;font-size:.84rem;margin-top:.35rem;"></div>
         `;
         body.appendChild(section);
@@ -587,6 +591,8 @@
         if(prior.region) document.getElementById('shipRegion').value = prior.region;
         if(prior.city) document.getElementById('shipCity').value = prior.city;
         if(prior.address) document.getElementById('shipAddress').value = prior.address;
+        ['shipName','shipPhone','shipRegion','shipCity','shipAddress'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('input', persistShippingValues); el.addEventListener('change', persistShippingValues); }});
+        persistShippingValues();
     }
 
     async function refreshCartFromServer(items) {

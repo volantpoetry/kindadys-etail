@@ -45,19 +45,22 @@ async function verifyPaystack(reference, email, expectedAmountPaise) {
     } catch (e) {
         return { ok: false, message: 'Could not reach Paystack to verify payment.' };
     }
-    if (!res.ok) {
-        return { ok: false, message: 'Transaction verification failed on Paystack.' };
-    }
-    const body = await res.json();
+    const body = await res.json().catch(() => ({}));
     const txn = body.data;
+    if (!res.ok) {
+        console.error('Paystack verify non-ok:', res.status, body && body.message);
+        return { ok: false, message: 'Paystack verification failed: ' + (body && body.message ? body.message : ('HTTP ' + res.status)) };
+    }
     if (!body.status || !txn || txn.status !== 'success') {
-        return { ok: false, message: `Transaction not successful. Status: ${(txn && txn.status) || 'unknown'}` };
+        console.error('Paystack verify not successful:', body && body.message, txn && txn.status);
+        return { ok: false, message: 'Paystack: ' + ((txn && txn.status) ? ('transaction ' + txn.status) : (body && body.message) || 'verification unsuccessful') };
     }
     if (Number(txn.amount) !== Number(expectedAmountPaise)) {
-        return { ok: false, message: 'Amount mismatch between checkout and Paystack.' };
+        console.error('Paystack amount mismatch', { paystack: txn.amount, expected: expectedAmountPaise, reference });
+        return { ok: false, message: 'Amount mismatch (Paystack ' + txn.amount + ' vs expected ' + expectedAmountPaise + '). Ref: ' + reference };
     }
     if (txn.customer && txn.customer.email && email && txn.customer.email.toLowerCase() !== String(email).toLowerCase()) {
-        return { ok: false, message: 'Email mismatch.' };
+        return { ok: false, message: 'Email mismatch on payment verification.' };
     }
     return { ok: true, txn };
 }

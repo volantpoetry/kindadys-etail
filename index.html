@@ -449,7 +449,7 @@
                         <span class="price">${formatGHS(product.price)}</span>
                     </div>
                     <div class="pcard-action-row">
-                        <span class="stock-tag ${out ? 'out' : isPreorder ? 'low' : ''}">${stockLabel}</span>
+                        <span class="stock-tag ${out ? 'out' : isPreorder ? 'preorder' : ''}">${stockLabel}</span>
                         <button class="pcard-cart-icon ${inCart ? 'in-cart' : ''}" data-cart-id="${escapeHtml(product.id)}" onclick="addProductToCart('${escapeHtml(product.id)}', this)" ${out ? 'disabled' : ''} aria-label="${out ? 'Unavailable' : (inCart ? 'Add another' : (isPreorder ? 'Preorder' : 'Add to cart'))}" title="${out ? 'Unavailable' : (inCart ? 'Add another' : (isPreorder ? 'Preorder' : 'Add to cart'))}"><i class="fas ${inCart ? 'fa-check' : 'fa-cart-plus'}"></i></button>
                     </div>
                 </div>
@@ -824,7 +824,7 @@
         let lastError = null;
         for (let attempt = 1; attempt <= 6; attempt++) {
             try {
-                const idToken = await currentUser.getIdToken();
+                const idToken = await currentUser.getIdToken(attempt > 1);
                 const response = await fetch(PAYSTACK_API_BASE + '/plaza-finalize-order', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

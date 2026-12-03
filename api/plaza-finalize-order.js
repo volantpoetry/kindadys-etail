@@ -293,7 +293,8 @@ module.exports = async (req, res) => {
         try {
             decoded = await verifyToken(idToken);
         } catch (e) {
-            return res.status(401).json({ success: false, message: 'Authentication failed.' });
+            console.error('plaza-finalize-order auth error:', e && e.message ? e.message : e);
+            return res.status(401).json({ success: false, message: 'Authentication failed. Please sign in again and retry.', detail: String(e && e.message || e).slice(0,120) });
         }
 
         const adminDb = db();

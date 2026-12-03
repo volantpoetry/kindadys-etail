@@ -257,16 +257,17 @@ function signOutUser() {
 // ===== TOAST =====
 let toastTimeout = null;
 function showToast(message, type = 'info') {
+    const msg = String(message || '');
+    const log = type === 'error' ? console.error : type === 'success' ? console.info : console.log;
+    log('[toast:' + type + ']', msg);
+    try { window.__lastToast = { type, message: msg, at: new Date().toISOString() }; } catch(_) {}
     const toast = document.getElementById('toast');
-    if (!toast) {
-        alert(message);
-        return;
-    }
-    toast.textContent = message;
+    if (!toast) { alert(msg); return; }
+    toast.textContent = msg;
     toast.style.background = type === 'error' ? '#b76e4b' : (type === 'success' ? '#28a745' : '#4b2aad');
     toast.classList.add('active');
     if (toastTimeout) clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => toast.classList.remove('active'), 4000);
+    toastTimeout = setTimeout(() => toast.classList.remove('active'), type === 'error' ? 12000 : 4000);
 }
 
 // ===== CART (shared across pages) =====

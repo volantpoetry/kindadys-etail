@@ -109,8 +109,10 @@
     const statusClasses = { processing: 'processing', ready: 'ready', shipped: 'shipped', completed: 'completed', cancelled: 'cancelled' };
 
     async function loadOrders() {
-        const ref = new URLSearchParams(location.search).get('ref');
-        if (ref) { try { const r = await fetch(PAYSTACK_API_BASE + '/plaza-finalize-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ reference: ref, idToken: await currentUser.getIdToken() }) }); await r.json().catch(()=>null); } catch(e){} }
+        const params = new URLSearchParams(location.search);
+        const ref = params.get('ref');
+        const tempRef = params.get('tempRef') || '';
+        if (ref) { try { const r = await fetch(PAYSTACK_API_BASE + '/plaza-finalize-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ reference: ref, tempRef: tempRef, idToken: await currentUser.getIdToken() }) }); await r.json().catch(()=>null); } catch(e){} }
         try {
             const snap = await db.collection('mall-orders')
                 .where('userId', '==', currentUser.uid)

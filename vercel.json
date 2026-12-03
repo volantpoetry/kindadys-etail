@@ -11,6 +11,18 @@
       "memory": 1024,
       "maxDuration": 10,
       "includeFiles": "{index.html,details.html}"
+    },
+    "api/plaza-finalize-order.js": {
+      "memory": 1024,
+      "maxDuration": 30
+    },
+    "api/plaza-webhook.js": {
+      "memory": 1024,
+      "maxDuration": 30
+    },
+    "api/mall-webhook.js": {
+      "memory": 1024,
+      "maxDuration": 30
     }
   },
   "rewrites": [

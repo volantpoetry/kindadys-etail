@@ -106,7 +106,7 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
         const snap = prodSnap[i];
         if (!snap || !snap.exists) return { ok: false, statusCode: 400, message: 'A product in your cart no longer exists.' };
         const p = snap.data();
-        if (p.status !== 'active' && p.status !== 'stockout') return { ok: false, statusCode: 400, message: 'A product in your cart is no longer for sale.' };
+        if (!['active', 'stockout', 'approved'].includes(p.status)) return { ok: false, statusCode: 400, message: 'A product in your cart is no longer for sale.' };
         sellerIds.add(p.ownerId);
 
         const deliveryAllowed = !!p.delivery;
@@ -129,7 +129,8 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
             deliveryFee: fulfillment === 'delivery' ? (Number(p.deliveryFee) || 0) : 0,
             pickupLocation: (p.pickupLocation || '').trim(),
             ownerId: p.ownerId,
-            sellerSub: p.subaccountCode || ''
+            sellerSub: p.subaccountCode || '',
+            preorder: !!p.preorder
         });
     }
 
@@ -178,12 +179,22 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
     // ---- atomic finalise: stock check + decrement + orders + notifications ----
     const admin = require('firebase-admin');
     const run = async (transaction) => {
+        // Re-check idempotency inside the transaction so a client callback and
+        // the Paystack webhook racing each other cannot create duplicate orders.
+        const dupSnap = await transaction.get(
+            adminDb.collection('mall-orders').where('paymentRef', '==', reference).limit(10)
+        );
+        if (!dupSnap.empty) {
+            return { alreadyFinalized: true, orderIds: dupSnap.docs.map(d => d.id) };
+        }
+
         const tProdSnap = await transaction.getAll(...prodRefs);
         const stockDeltas = [];
         for (let i = 0; i < requested.length; i++) {
             const snap = tProdSnap[i];
             if (!snap.exists) throw new Error('A product in your cart no longer exists.');
             const p = snap.data();
+            if (resolved[i].preorder) continue;
             if (Number(p.stock || 0) < requested[i].qty) {
                 throw new Error('Not enough stock for "' + (p.title || 'item') + '".');
             }
@@ -242,17 +253,28 @@ async function finaliseOrder(adminDb, { reference, checkout, expectedUid = '' })
             });
         }
 
-        transaction.update(
+        transaction.set(
             adminDb.collection('mall-checkouts').doc(reference),
-            { status: 'finalized', finalizedAt: firebaseNow(admin), orderIds, amount: expectedPaise / 100, emailStatus: 'pending' }
+            { status: 'finalized', finalizedAt: firebaseNow(admin), orderIds, amount: expectedPaise / 100, emailStatus: 'pending' },
+            { merge: true }
         );
 
-        return orderIds;
+        return { orderIds };
     };
 
     let orderIds;
     try {
-        orderIds = await adminDb.runTransaction(run);
+        const runResult = await adminDb.runTransaction(run);
+        if (runResult && runResult.alreadyFinalized) {
+            return {
+                ok: true,
+                statusCode: 200,
+                alreadyFinalized: true,
+                orderIds: runResult.orderIds || [],
+                message: 'Order was already recorded.'
+            };
+        }
+        orderIds = runResult.orderIds;
     } catch (e) {
         console.error('Finalise transaction error:', e);
         return {
@@ -301,23 +323,38 @@ module.exports = async (req, res) => {
         }
 
         const adminDb = db();
-        let checkoutRef = adminDb.collection('mall-checkouts').doc(reference);
+        const checkoutRef = adminDb.collection('mall-checkouts').doc(reference);
         let checkoutDoc = await checkoutRef.get();
-        if (!checkoutDoc.exists && tempRef) {
-            const tempDoc = await adminDb.collection('mall-checkouts').doc(String(tempRef)).get();
+        let stored = checkoutDoc.exists ? (checkoutDoc.data() || {}) : {};
+
+        // The browser writes a status-only doc at the Paystack reference, so a
+        // doc may exist without the item list. Merge the temp checkout whenever
+        // the doc is missing, has no owner, or has no items.
+        const hasItems = Array.isArray(stored.items) && stored.items.length > 0;
+        const hasOwner = !!stored.userId;
+        if ((!checkoutDoc.exists || !hasItems || !hasOwner) && tempRef) {
+            const tempId = String(tempRef);
+            const tempDoc = await adminDb.collection('mall-checkouts').doc(tempId).get();
             if (tempDoc.exists) {
                 const tempData = tempDoc.data() || {};
                 if (String(tempData.userId || '') !== String(decoded.uid)) {
                     return res.status(403).json({ success: false, message: 'Checkout does not belong to this account.' });
                 }
-                await checkoutRef.set(Object.assign({}, tempData, { tempRef: String(tempRef), paystackReference: reference, updatedAt: new Date() }), { merge: true });
+                // Stored fields win so an existing item list/status is preserved,
+                // while any missing owner/items are filled from the temp doc.
+                const merged = Object.assign({}, tempData, stored, {
+                    tempRef: tempId,
+                    paystackReference: reference,
+                    updatedAt: new Date()
+                });
+                await checkoutRef.set(merged, { merge: true });
                 checkoutDoc = await checkoutRef.get();
+                stored = checkoutDoc.data() || {};
             }
         }
         if (!checkoutDoc.exists) {
             return res.status(400).json({ success: false, message: 'Checkout session not found for this reference.' });
         }
-        const stored = checkoutDoc.data() || {};
         if (String(stored.userId || '') !== String(decoded.uid)) {
             return res.status(403).json({ success: false, message: 'Checkout does not belong to this account.' });
         }

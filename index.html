@@ -640,6 +640,7 @@
         const button = document.getElementById('checkoutBtn');
         button.disabled = true;
         button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking items...';
+        let paid = false;
         try {
             const hasDelivery = items.some(item => item.fulfillment === 'delivery');
             if (hasDelivery) {
@@ -680,11 +681,16 @@
 
             const total = cartTotals();
             console.log('[checkout] starting paystack', total);
-            await payWithPaystack(total.total, currentUser.email, items);
+            paid = await payWithPaystack(total.total, currentUser.email, items);
+        } catch (error) {
+            console.error('[checkout] failed', error);
+            showToast('Checkout failed. Please try again.', 'error');
         } finally {
-            button.disabled = false;
-            button.innerHTML = '<i class="fas fa-lock"></i> Checkout with Paystack';
-            isProcessingPayment = false;
+            if (!paid) {
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-lock"></i> Checkout with Paystack';
+                isProcessingPayment = false;
+            }
         }
     }
 
@@ -785,32 +791,68 @@
         const itemTitles = items.map(item => item.title).slice(0, 4).join(', ');
 
         return await new Promise((resolve) => {
+            let settled = false;
+            let paymentCompleted = false;
+            const finish = function (ok) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(watchdog);
+                resolve(ok);
+            };
+            // Guarantees beginCheckout can never hang on "Checking items..."
+            // if Paystack never calls back or closes the iframe.
+            const watchdog = setTimeout(function () {
+                if (settled) return;
+                console.warn('[checkout] paystack watchdog fired, no callback/close');
+                showToast('Payment window timed out. If you were charged, we will confirm it automatically.', 'info');
+                finish(false);
+            }, 10 * 60 * 1000);
+
             const paymentConfig = {
                 key: PAYSTACK_PUBLIC_KEY,
                 email: email,
                 amount: Math.round(totalGHS * 100),
                 currency: 'GHS',
                 bearer: 'account',
-                // reference omitted: use Paystack-generated reference
+                // reference omitted: use the Paystack-generated reference as source of truth
                 metadata: {
+                    temp_ref: tempRef,
                     custom_fields: [
                         { display_name: 'Items', variable_name: 'items', value: itemTitles },
                         { display_name: 'Platform', variable_name: 'platform', value: "Kindady's e-tail" },
-                        { display_name: 'Customer ID', variable_name: 'customer_id', value: currentUser.uid }
+                        { display_name: 'Customer ID', variable_name: 'customer_id', value: currentUser.uid },
+                        { display_name: 'Checkout Ref', variable_name: 'temp_ref', value: tempRef }
                     ]
                 }
             };
 
-            paymentConfig.callback = function () {
-                db.collection('mall-checkouts').doc(ref).set({ status: 'paystack_callback', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
-                completeCheckoutOnServer(ref)
-                    .then(function (ok) { resolve(ok); })
-                    .catch(function () { resolve(false); });
+            paymentConfig.callback = function (response) {
+                const ref = response && response.reference ? String(response.reference) : '';
+                console.log('[checkout] paystack callback', ref || '(missing reference)', 'tempRef', tempRef);
+                if (!ref) {
+                    console.error('[checkout] callback had no reference', response);
+                    showToast('Payment completed but no reference was returned. Please contact support.', 'error');
+                    finish(false);
+                    return;
+                }
+                paymentCompleted = true;
+                // Persist a complete checkout doc at the Paystack reference so
+                // server-side finalise never sees a partial status-only doc.
+                db.collection('mall-checkouts').doc(ref).set(Object.assign({}, checkoutPayload, {
+                    tempRef: tempRef,
+                    paystackReference: ref,
+                    status: 'paystack_callback',
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }), { merge: true }).catch(() => {});
+                completeCheckoutOnServer(ref, tempRef)
+                    .then(function (ok) { finish(ok); })
+                    .catch(function (e) { console.error('[checkout] finalize threw', e); finish(false); });
             };
             paymentConfig.onClose = function () {
-                db.collection('mall-checkouts').doc(ref).set({ status: 'cancelled', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+                if (paymentCompleted || settled) return;
+                db.collection('mall-checkouts').doc(tempRef).set({ status: 'cancelled', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
                 showToast('Payment not completed. If you were charged, we will confirm it automatically.', 'info');
-                resolve(false);
+                finish(false);
             };
 
             if (splitConfig && splitConfig.type === 'percentage') {
@@ -825,13 +867,13 @@
             } catch (error) {
                 console.error('Paystack error:', error);
                 showToast('Payment could not start. Try again.', 'error');
-                resolve(false);
+                finish(false);
             }
         });
     }
 
     async function completeCheckoutOnServer(ref, tempRef) {
-        showToast('Payment received ? confirming your order...', 'info');
+        showToast('Payment received - confirming your order...', 'info');
         const statusEl = document.getElementById('checkoutBtn');
         if (statusEl) statusEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Confirming payment...';
         let lastError = null;
@@ -861,7 +903,8 @@
                     window.__shipping = null;
                     renderCart();
                     showToast('Payment successful! Order placed.', 'success');
-                    setTimeout(() => { location.href = '/orders?ref=' + encodeURIComponent(ref); }, 1200);
+                    const query = 'ref=' + encodeURIComponent(ref) + (tempRef ? '&tempRef=' + encodeURIComponent(tempRef) : '');
+                    setTimeout(() => { location.href = '/orders?' + query; }, 1200);
                     return true;
                 }
                 if (response.status >= 500) { lastError = new Error(body.message || 'Server error'); }
@@ -877,8 +920,9 @@
             await new Promise(resolve => setTimeout(resolve, 2200));
         }
         console.error('Finalise failed after retries:', lastError);
-        showToast('Payment received. Confirmation is taking longer ? check My Orders shortly. Ref: ' + ref, 'info');
-        setTimeout(() => { location.href = '/orders?ref=' + encodeURIComponent(ref); }, 1600);
+        showToast('Payment received. Confirmation is taking longer - check My Orders shortly. Ref: ' + ref, 'info');
+        const fallbackQuery = 'ref=' + encodeURIComponent(ref) + (tempRef ? '&tempRef=' + encodeURIComponent(tempRef) : '');
+        setTimeout(() => { location.href = '/orders?' + fallbackQuery; }, 1600);
         return false;
     }
 

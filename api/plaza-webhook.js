@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
 
     try {
         const signature = req.headers['x-paystack-signature'];
-        const plazaSecret = (process.env.PLAZA_PAYSTACK_SECRET_KEY || process.env.MALL_PAYSTACK_SECRET_KEY);
+        const plazaSecret = (process.env.PLAZA_PAYSTACK_SECRET_KEY || process.env.MALL_PAYSTACK_SECRET_KEY || process.env.PAYSTACK_SECRET_KEY || process.env.PAYSTACK_PRIVATE_KEY);
 
         if (!signature || !plazaSecret) {
             return res.status(401).json({ error: 'Unauthorized' });

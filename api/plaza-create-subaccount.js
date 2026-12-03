@@ -59,7 +59,7 @@ module.exports = async (req, res) => {
             });
         }
 
-        const PLAZA_PAYSTACK_SECRET_KEY = (process.env.PLAZA_PAYSTACK_SECRET_KEY || process.env.MALL_PAYSTACK_SECRET_KEY);
+        const PLAZA_PAYSTACK_SECRET_KEY = (process.env.PLAZA_PAYSTACK_SECRET_KEY || process.env.MALL_PAYSTACK_SECRET_KEY || process.env.PAYSTACK_SECRET_KEY || process.env.PAYSTACK_PRIVATE_KEY);
         if (!PLAZA_PAYSTACK_SECRET_KEY) {
             return res.status(500).json({
                 success: false,

@@ -662,12 +662,17 @@
                 window.__shipping = null;
             }
 
-            const checked = await refreshCartFromServer(items);
+            console.log('[checkout] refreshing cart from server', items.length);
+            const checked = await Promise.race([
+                refreshCartFromServer(items),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('Cart refresh timed out. Please check connection and retry.')), 15000))
+            ]);
             items = checked.items;
             if (checked.issues.length) showToast(checked.issues[0], 'error');
-            if (!items.length) return;
+            if (!items.length) { showToast('Your cart is empty after refresh.', 'error'); return; }
 
             const total = cartTotals();
+            console.log('[checkout] starting paystack', total);
             await payWithPaystack(total.total, currentUser.email, items);
         } finally {
             button.disabled = false;
@@ -783,7 +788,7 @@
                 metadata: {
                     custom_fields: [
                         { display_name: 'Items', variable_name: 'items', value: itemTitles },
-                        { display_name: 'Platform', variable_name: 'platform', value: 'volant-plaza' },
+                        { display_name: 'Platform', variable_name: 'platform', value: "Kindady's e-tail" },
                         { display_name: 'Customer ID', variable_name: 'customer_id', value: currentUser.uid }
                     ]
                 }

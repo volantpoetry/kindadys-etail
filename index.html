@@ -589,6 +589,37 @@
         if(prior.address) document.getElementById('shipAddress').value = prior.address;
     }
 
+    async function refreshCartFromServer(items) {
+        const refreshed = [];
+        const issues = [];
+        for (const item of items) {
+            const snap = await db.collection('mall-products').doc(item.id).get();
+            if (!snap.exists) { issues.push(item.title + ' is no longer available.'); continue; }
+            const p = normalizeProduct(Object.assign({ id: snap.id }, snap.data()));
+            if (!['active', 'stockout', 'approved'].includes(p.status)) { issues.push(p.title + ' is no longer available.'); continue; }
+            const isPreorder = !!p.preorder;
+            const qty = isPreorder ? Math.max(1, Number(item.qty) || 1) : Math.max(1, Math.min(Number(item.qty) || 1, Number(p.stock) || 1));
+            let fulfillment = item.fulfillment === 'delivery' ? 'delivery' : 'pickup';
+            if (fulfillment === 'delivery' && !p.delivery) fulfillment = p.pickup ? 'pickup' : 'delivery';
+            if (fulfillment === 'pickup' && !p.pickup) fulfillment = p.delivery ? 'delivery' : 'pickup';
+            if (fulfillment === 'delivery' && !p.delivery) { issues.push(p.title + ' cannot be delivered.'); continue; }
+            if (fulfillment === 'pickup' && !p.pickup) { issues.push(p.title + ' is pickup-only unavailable.'); continue; }
+            if (qty !== item.qty) issues.push(p.title + ' quantity adjusted to ' + qty + '.');
+            if (Number(p.price) !== Number(item.price) || Number(p.deliveryFee || 0) !== Number(item.deliveryFee || 0) || fulfillment !== item.fulfillment) {
+                issues.push(p.title + ' was updated. Please review your cart.');
+            }
+            refreshed.push({
+                id: p.id, title: p.title, price: Number(p.price) || 0, currency: p.currency || 'GHS', qty,
+                sellerId: p.ownerId, sellerName: p.storeName || BRAND, sellerSub: p.subaccountCode || '', cat: p.category || 'other',
+                image: (p.images && p.images[0]) || '', fulfillment, pickupLocation: p.pickupLocation || '',
+                deliveryFee: p.delivery ? (Number(p.deliveryFee) || 0) : 0, allowsPickup: !!p.pickup, allowsDelivery: !!p.delivery, preorder: !!p.preorder
+            });
+        }
+        saveCartItems(refreshed);
+        renderCart();
+        return { items: refreshed, issues };
+    }
+
     async function beginCheckout() {
         if (isProcessingPayment) return;
         if (!currentUser) {

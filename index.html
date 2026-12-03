@@ -828,7 +828,7 @@
                 const response = await fetch(PAYSTACK_API_BASE + '/plaza-finalize-order', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reference: ref, idToken: idToken })
+                    body: JSON.stringify({ reference: ref, tempRef: tempRef || '', idToken: idToken })
                 });
                 const body = await response.json().catch(() => null);
                 if (!body) { lastError = new Error('Empty response from server'); continue; }

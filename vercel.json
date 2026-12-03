@@ -20,6 +20,14 @@
       "memory": 1024,
       "maxDuration": 30
     },
+    "api/plaza-track-view.js": {
+      "memory": 1024,
+      "maxDuration": 10
+    },
+    "api/plaza-auto-receive.js": {
+      "memory": 1024,
+      "maxDuration": 30
+    },
     "api/plaza-webhook.js": {
       "memory": 1024,
       "maxDuration": 30
@@ -29,6 +37,12 @@
       "maxDuration": 30
     }
   },
+  "crons": [
+    {
+      "path": "/api/plaza-auto-receive",
+      "schedule": "0 3 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/",

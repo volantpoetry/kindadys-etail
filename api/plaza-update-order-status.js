@@ -1,10 +1,9 @@
 const { db, verifyToken, isAdminUser } = require('../lib/plaza-admin');
+const { computeOrderStatus } = require('../lib/order-status');
 
-const ITEM_STATUSES = ['processing', 'preordered', 'sourcing', 'in_transit', 'arrived', 'ready', 'shipped', 'delivered', 'cancelled'];
+const ITEM_STATUSES = ['processing', 'preordered', 'sourcing', 'in_transit', 'arrived', 'ready', 'shipped', 'delivered', 'received', 'cancelled'];
 const ITEM_STATUS_SET = new Set(ITEM_STATUSES);
 const PREORDER_ONLY = new Set(['preordered', 'sourcing', 'in_transit', 'arrived']);
-const PREORDER_PENDING = new Set(['preordered', 'sourcing', 'in_transit']);
-const READY_LIKE = new Set(['ready', 'arrived']);
 
 const ITEM_STATUS_LABELS = {
   processing: 'Processing',
@@ -15,12 +14,14 @@ const ITEM_STATUS_LABELS = {
   ready: 'Ready',
   shipped: 'Shipped',
   delivered: 'Delivered',
+  received: 'Received',
   cancelled: 'Cancelled'
 };
 
 function defaultItemStatus(preorder, orderStatus) {
   const status = String(orderStatus || '');
-  if (status === 'completed') return 'delivered';
+  if (status === 'completed') return 'received';
+  if (status === 'delivered') return 'delivered';
   if (status === 'cancelled') return 'cancelled';
   if (status === 'shipped' || status === 'partially_fulfilled') return 'shipped';
   if (status === 'ready') return 'ready';
@@ -50,21 +51,6 @@ async function hydrateItems(adminDb, rawItems, orderStatus) {
       itemStatus: it.itemStatus || defaultItemStatus(preorder, orderStatus)
     };
   });
-}
-
-function computeOrderStatus(items) {
-  const active = (items || []).filter(it => String(it.itemStatus || 'processing') !== 'cancelled');
-  if (!active.length) return 'cancelled';
-
-  const statuses = active.map(it => String(it.itemStatus || 'processing'));
-  if (statuses.every(s => s === 'delivered')) return 'completed';
-  if (statuses.some(s => s === 'shipped' || s === 'delivered')) {
-    if (statuses.every(s => s === 'shipped' || s === 'delivered')) return 'shipped';
-    return 'partially_fulfilled';
-  }
-  if (statuses.some(s => PREORDER_PENDING.has(s))) return 'awaiting_preorder';
-  if (statuses.every(s => READY_LIKE.has(s))) return 'ready';
-  return 'processing';
 }
 
 function shortRef(order, orderId) {
@@ -102,8 +88,11 @@ module.exports = async (req, res) => {
 
     const order = snap.data() || {};
     const isOwner = String(order.sellerId || '') === String(decoded.uid);
+    const isBuyer = String(order.userId || '') === String(decoded.uid);
     const isAdmin = isOwner ? false : await isAdminUser(decoded.uid);
-    if (!isOwner && !isAdmin) return res.status(403).json({ success: false, message: 'Forbidden' });
+    if (!isOwner && !isAdmin && !isBuyer) return res.status(403).json({ success: false, message: 'Forbidden' });
+    const buyerOnly = isBuyer && !isOwner && !isAdmin;
+    const now = admin.firestore.Timestamp.now();
 
     const items = await hydrateItems(adminDb, order.items, order.orderStatus);
     if (!items.length) return res.status(400).json({ success: false, message: 'Order has no items' });
@@ -134,7 +123,33 @@ module.exports = async (req, res) => {
     if (requestedStatus === 'awaiting_preorder') requestedStatus = 'preordered';
     if (requestedStatus === 'partially_fulfilled') requestedStatus = 'shipped';
 
-    if (hasStatus) {
+    if (buyerOnly) {
+      if (!hasStatus || requestedStatus !== 'received') {
+        return res.status(403).json({ success: false, message: 'Only receipt confirmation is allowed' });
+      }
+      if (hasEta) {
+        return res.status(403).json({ success: false, message: 'Only receipt confirmation is allowed' });
+      }
+      const targets = isBulk
+        ? items.map((it, i) => (it.itemStatus === 'delivered' ? i : -1)).filter(i => i >= 0)
+        : [index];
+      if (!isBulk && items[index].itemStatus !== 'delivered') {
+        return res.status(400).json({ success: false, message: 'This item has not been marked delivered yet' });
+      }
+      for (const i of targets) {
+        if (items[i].itemStatus !== 'delivered') continue;
+        items[i] = { ...items[i], itemStatus: 'received', buyerReceivedAt: now, autoReceived: false };
+        applied.push({ index: i, status: 'received', byBuyer: true });
+      }
+      if (!applied.length) {
+        return res.status(200).json({
+          success: true,
+          unchanged: true,
+          orderStatus: computeOrderStatus(items),
+          itemStatus: !isBulk ? items[index].itemStatus : undefined
+        });
+      }
+    } else if (hasStatus) {
       if (!ITEM_STATUS_SET.has(requestedStatus)) {
         return res.status(400).json({ success: false, message: 'Invalid status' });
       }
@@ -151,7 +166,17 @@ module.exports = async (req, res) => {
         if (PREORDER_ONLY.has(next) && !item.preorder) continue;
         eligible++;
         if (next !== beforeStatuses[i]) {
-          items[i] = { ...item, itemStatus: next };
+          const updated = { ...item, itemStatus: next };
+          if (next === 'delivered') {
+            updated.deliveredAt = now;
+            updated.buyerReceivedAt = null;
+          } else if (next === 'received') {
+            updated.buyerReceivedAt = now;
+          } else {
+            updated.deliveredAt = null;
+            updated.buyerReceivedAt = null;
+          }
+          items[i] = updated;
           applied.push({ index: i, status: next });
         }
       }
@@ -193,13 +218,12 @@ module.exports = async (req, res) => {
       });
     }
 
-    const now = admin.firestore.Timestamp.now();
     let trace = Array.isArray(order.trace) ? order.trace.slice(-49) : [];
     applied.forEach(entry => {
       trace.push({
         status: entry.status,
         at: now,
-        note: 'Updated by seller',
+        note: entry.byBuyer ? 'Buyer confirmed receipt' : 'Updated by seller',
         itemTitle: items[entry.index].title || '',
         itemIndex: entry.index
       });
@@ -229,29 +253,42 @@ module.exports = async (req, res) => {
         ? (ITEM_STATUS_LABELS[firstApplied.status] || firstApplied.status)
         : 'Preorder date updated';
       const itemTitle = !isBulk && items[index] ? (items[index].title || '') : '';
-      const notification = {
-        userId: order.userId || '_',
-        type: 'order_status',
-        title: applied.length ? 'Order update: ' + label : 'Preorder date updated',
-        body: applied.length
-          ? (itemTitle
-            ? 'Item "' + itemTitle + '" in your order #' + shortRef(order, orderId) + ' is now ' + label + '.'
-            : 'Your order #' + shortRef(order, orderId) + ' is now ' + label + '.')
-          : (eta
-            ? 'The preorder item "' + itemTitle + '" in order #' + shortRef(order, orderId) + ' is now expected ' + eta + '.'
-            : 'The preorder arrival date for "' + itemTitle + '" in order #' + shortRef(order, orderId) + ' was cleared.'),
-        orderId: String(orderId),
-        ref: order.paymentRef || order.ref || '',
-        read: false,
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
-      };
-      await adminDb.collection('notifications').add(notification);
+      if (buyerOnly) {
+        await adminDb.collection('notifications').add({
+          userId: order.sellerId || '_',
+          type: 'order_received',
+          title: 'Buyer confirmed receipt',
+          body: 'Buyer confirmed receipt for order #' + shortRef(order, orderId) + (itemTitle ? ' (' + itemTitle + ')' : '') + '.',
+          orderId: String(orderId),
+          ref: order.paymentRef || order.ref || '',
+          read: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      } else {
+        const notification = {
+          userId: order.userId || '_',
+          type: 'order_status',
+          title: applied.length ? 'Order update: ' + label : 'Preorder date updated',
+          body: applied.length
+            ? (itemTitle
+              ? 'Item "' + itemTitle + '" in your order #' + shortRef(order, orderId) + ' is now ' + label + '.'
+              : 'Your order #' + shortRef(order, orderId) + ' is now ' + label + '.')
+            : (eta
+              ? 'The preorder item "' + itemTitle + '" in order #' + shortRef(order, orderId) + ' is now expected ' + eta + '.'
+              : 'The preorder arrival date for "' + itemTitle + '" in order #' + shortRef(order, orderId) + ' was cleared.'),
+          orderId: String(orderId),
+          ref: order.paymentRef || order.ref || '',
+          read: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        };
+        await adminDb.collection('notifications').add(notification);
+      }
     } catch (e) {
-      console.warn('Buyer notification failed:', e);
+      console.warn('Order notification failed:', e);
     }
 
     try {
-      if (applied.length || etaChanged) {
+      if (!buyerOnly && (applied.length || etaChanged)) {
         const statuses = [...new Set(applied.map(a => a.status))];
         const emailStatus = applied.length
           ? (statuses.length === 1 ? statuses[0] : (orderStatus === 'processing' ? 'updated' : orderStatus))

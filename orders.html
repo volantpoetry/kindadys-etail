@@ -107,15 +107,16 @@
         else { document.getElementById('gate').style.display = ''; document.getElementById('ordersSec').style.display = 'none'; }
     }
 
-    const statusLabels = { processing: 'Processing', awaiting_preorder: 'Awaiting preorder', partially_fulfilled: 'Partially fulfilled', ready: 'Ready for pickup', shipped: 'Shipped', completed: 'Delivered', cancelled: 'Cancelled' };
-    const statusClasses = { processing: 'processing', awaiting_preorder: 'preorder', partially_fulfilled: 'shipped', ready: 'ready', shipped: 'shipped', completed: 'completed', cancelled: 'cancelled' };
-    const itemStatusLabels = { processing: 'Processing', preordered: 'Preordered', sourcing: 'Sourcing', in_transit: 'In transit', arrived: 'Arrived', ready: 'Ready', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
-    const itemStatusClasses = { processing: 'processing', preordered: 'preorder', sourcing: 'preorder', in_transit: 'shipped', arrived: 'ready', ready: 'ready', shipped: 'shipped', delivered: 'completed', cancelled: 'cancelled' };
+    const statusLabels = { processing: 'Processing', awaiting_preorder: 'Awaiting preorder', partially_fulfilled: 'Partially fulfilled', ready: 'Ready for pickup', shipped: 'Shipped', delivered: 'Delivered', completed: 'Completed', cancelled: 'Cancelled' };
+    const statusClasses = { processing: 'processing', awaiting_preorder: 'preorder', partially_fulfilled: 'shipped', ready: 'ready', shipped: 'shipped', delivered: 'shipped', completed: 'completed', cancelled: 'cancelled' };
+    const itemStatusLabels = { processing: 'Processing', preordered: 'Preordered', sourcing: 'Sourcing', in_transit: 'In transit', arrived: 'Arrived', ready: 'Ready', shipped: 'Shipped', delivered: 'Delivered', received: 'Received', cancelled: 'Cancelled' };
+    const itemStatusClasses = { processing: 'processing', preordered: 'preorder', sourcing: 'preorder', in_transit: 'shipped', arrived: 'ready', ready: 'ready', shipped: 'shipped', delivered: 'completed', received: 'completed', cancelled: 'cancelled' };
 
     function itemStatusOf(o, it) {
         if (it.itemStatus) return it.itemStatus;
         const s = o.orderStatus;
-        if (s === 'completed') return 'delivered';
+        if (s === 'completed') return 'received';
+        if (s === 'delivered') return 'delivered';
         if (s === 'cancelled') return 'cancelled';
         if (s === 'shipped' || s === 'partially_fulfilled') return 'shipped';
         if (s === 'ready') return 'ready';
@@ -127,6 +128,28 @@
         const text = String(value);
         const d = new Date(text.length === 10 ? text + 'T00:00:00' : text);
         return isNaN(d.getTime()) ? text : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    async function confirmReceived(orderId, index, btn) {
+        if (!currentUser) return;
+        if (!confirm('Confirm you received this item? This will close it for this order.')) return;
+        if (btn) { btn.disabled = true; btn.textContent = 'Confirming…'; }
+        try {
+            const idToken = await currentUser.getIdToken();
+            const res = await fetch(PAYSTACK_API_BASE + '/plaza-update-order-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idToken, orderId, itemIndex: index, status: 'received' })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) throw new Error(data.message || 'Could not confirm receipt');
+            showToast('Receipt confirmed. Thank you!', 'success');
+            await loadOrders();
+        } catch (e) {
+            console.error(e);
+            if (btn) { btn.disabled = false; btn.textContent = 'Received'; }
+            showToast(e.message || 'Could not confirm receipt.', 'error');
+        }
     }
 
     async function loadOrders() {
@@ -158,7 +181,7 @@
                         </div>
                         <span class="status-badge ${statusClasses[o.orderStatus] || 'processing'}">${statusLabels[o.orderStatus] || o.orderStatus}</span>
                     </div>
-                    ${o.items.map(it => {
+                    ${o.items.map((it, idx) => {
                         const st = itemStatusOf(o, it);
                         return `
                         <div class="order-item">
@@ -169,6 +192,8 @@
                                 <div style="margin-top:.35rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;">
                                     <span class="status-badge ${itemStatusClasses[st] || 'processing'}">${itemStatusLabels[st] || st}</span>
                                     ${it.preorder ? `<span class="status-badge preorder">Preorder${it.preorderEta ? ' · ' + escapeHtml(formatEta(it.preorderEta)) : ''}</span>` : ''}
+                                    ${st === 'delivered' ? `<button type="button" class="btn btn-primary" style="padding:.3rem .75rem;font-size:.72rem;border-radius:999px;" onclick="confirmReceived('${o.id}', ${idx}, this)">Received</button>` : ''}
+                                    ${st === 'received' ? `<span style="font-size:.72rem;color:var(--success);font-weight:700;">Receipt confirmed</span>` : ''}
                                 </div>
                             </div>
                             <strong>${formatGHS((it.price * it.qty) + (it.fulfillment === 'delivery' ? (it.deliveryFee || 0) : 0))}</strong>

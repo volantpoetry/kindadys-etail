@@ -1,4 +1,4 @@
-const CACHE = 'kindady-etail-v28'
+const CACHE = 'kindady-etail-v29'
 
 const CORE = [
     '/',

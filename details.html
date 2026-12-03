@@ -96,6 +96,18 @@
     let currentStock = 0;
     let qty = 1;
 
+    function trackProductView(id) {
+        if (!id || typeof fetch !== 'function') return;
+        try {
+            fetch(PAYSTACK_API_BASE + '/plaza-track-view', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productId: id }),
+                keepalive: true
+            }).catch(function () {});
+        } catch (_) {}
+    }
+
     async function loadProduct() {
         const sp = new URLSearchParams(location.search);
         let id = sp.get('id');
@@ -136,7 +148,8 @@
                 document.getElementById('detailWrap').innerHTML = `<div class="empty-state"><p>This product is no longer available.</p><a class="btn btn-primary" href="/">Go shopping</a></div>`;
                 return;
             }
-            product = { id, ...d, status };
+            const baseViews = Number(d.views) || 0;
+            product = { id, ...d, status, views: ownerViewing ? baseViews : baseViews + 1 };
             currentStock = Number(d.stock) || 0;
 
             let seller = { storeName: 'Store', city: '', bio: '' };
@@ -151,6 +164,7 @@
             renderDetail(seller);
             loadReviews();
             updateProductMeta();
+            if (!ownerViewing) trackProductView(product.id);
         } catch (err) {
             console.error('[details-load]', err);
             const msg = (err && (err.message || err.code)) ? String(err.message || err.code) : String(err);
@@ -204,6 +218,7 @@
                     ${(product.tags && product.tags.length) ? `<div class="p-tags">${product.tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
                     <p class="d-seller">From <a href="/"><i class="fas fa-store"></i> Kindady's e-tail</a>${seller.city ? ' · ' + escapeHtml(seller.city) : ''}</p>
                     <div class="d-price">${formatGHS(product.price)}</div>
+                    <div style="font-size:.78rem;color:var(--ink-soft);margin-top:.15rem;"><i class="fas fa-eye"></i> ${Number(product.views) || 0} view${(Number(product.views) || 0) === 1 ? '' : 's'}</div>
                     ${isPreorder ? `<div style="margin:.35rem 0 .8rem;"><span class="cat-badge" style="background:var(--accent-soft);color:var(--accent);border:1px solid rgba(245,158,11,.25);">Preorder</span><div style="font-size:.8rem;color:var(--ink-soft);margin-top:.35rem;">This item is available for preorder. We?ll confirm availability/timeline after order.</div></div>` : ''}
                     <div class="d-rating" id="dRating"></div>
                     ${product.description ? `<p class="d-desc">${escapeHtml(product.description)}</p>` : ''}

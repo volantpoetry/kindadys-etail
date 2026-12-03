@@ -145,7 +145,17 @@
                     <div id="payoutCard" class="order-card" style="box-shadow:none;border:1px solid var(--line);">
                         <div class="spinner-wrap"><div class="spinner"></div></div>
                     </div>
-                    <p class="form-hint">Payouts are processed automatically by Paystack after each sale (bearer: account — Paystack 10% commission is deducted for the platform).</p>
+                    <div class="modal-backdrop" id="payoutModal" onclick="if(event.target===this)closePayoutModal()">
+                        <div class="modal" style="max-width:520px;">
+                            <h3>Update payout details</h3>
+                            <p class="sub">Set the MoMo or bank account where future sales settle. This updates payout only.</p>
+                            <div class="form-field"><label>How you want to receive money</label><select id="payoutType" onchange="togglePayout()"><option value="momo">Mobile Money (MTN, Telecel, AirtelTigo)</option><option value="bank">Bank Account</option></select></div>
+                            <div id="payout-momo"><div class="form-row"><div class="form-field"><label>Network</label><select id="momoNetwork"><option value="mtn">MTN Mobile Money</option><option value="vodafone">Telecel Cash</option><option value="tigo">AirtelTigo Money</option></select></div><div class="form-field"><label>MoMo Number</label><input id="momoPhone" inputmode="tel" placeholder="0244 000 000"></div></div><div class="form-field"><label>Account Name</label><input id="momoHolder" placeholder="Name on MoMo account"></div></div>
+                            <div id="payout-bank" style="display:none;"><div class="form-row"><div class="form-field"><label>Bank</label><select id="bankName"></select></div><div class="form-field"><label>Account Number</label><input id="bankAccount" inputmode="numeric" placeholder="0123456789"></div></div><div class="form-field"><label>Account Name</label><input id="accountHolder" placeholder="Name on bank account"></div></div>
+                            <div class="modal-actions"><button class="btn btn-ghost" type="button" onclick="closePayoutModal()">Cancel</button><button class="btn btn-primary" type="button" id="savePayoutBtn" onclick="savePayoutDetails()"><i class="fas fa-save"></i> Save payout details</button></div>
+                        </div>
+                    </div>
+                    <p class="form-hint">Payouts are processed automatically by Paystack after each sale.</p>
                 </div>
             </div>
         </div>
@@ -582,8 +592,58 @@
         }
     }
 
-    function openPayoutModal(){ document.getElementById('payoutModal').classList.add('active'); }
+    function bankOptions(selected) {
+        const list = [['gcb','GCB Bank'],['ecobank','Ecobank Ghana'],['standard chartered','Standard Chartered'],['absa','ABSA Bank'],['republic','Republic Bank'],['fidelity','Fidelity Bank'],['first atlantic','First Atlantic Bank'],['access','Access Bank'],['zenith','Zenith Bank'],['uba','UBA Ghana'],['gtbank','GTBank'],['stanbic','Stanbic Bank'],['prudential','Prudential Bank'],['fbn','FBN Bank'],['bank of africa','Bank of Africa']];
+        const sel = (selected || '').toLowerCase().trim();
+        return '<option value="">Select your bank</option>' + list.map(([v,label]) => `<option value="${v}" ${sel===v?'selected':''}>${label}</option>`).join('');
+    }
+    function getBankCode(bankName){ return ({gcb:'058',ecobank:'050','standard chartered':'052',absa:'070',republic:'061',fidelity:'059','first atlantic':'054',access:'064',zenith:'057',uba:'075',gtbank:'056',stanbic:'076',prudential:'060',fbn:'071','bank of africa':'066'})[(bankName||'').toLowerCase().trim()]||null; }
+    function togglePayout(){ const type=document.getElementById('payoutType').value; document.getElementById('payout-momo').style.display=type==='momo'?'':'none'; document.getElementById('payout-bank').style.display=type==='bank'?'':'none'; }
+    function openPayoutModal(){
+        document.getElementById('bankName').innerHTML = bankOptions();
+        const pd = (userData && userData.payoutDetails) || null;
+        if(pd){
+            document.getElementById('payoutType').value = pd.type || 'momo';
+            togglePayout();
+            if(pd.type==='bank'){ document.getElementById('bankName').value=pd.bankName||''; document.getElementById('bankAccount').value=pd.accountNumber||''; document.getElementById('accountHolder').value=pd.accountHolderName||''; }
+            if(pd.type==='momo'){ document.getElementById('momoNetwork').value=pd.network||'mtn'; document.getElementById('momoPhone').value=pd.phoneNumber||''; document.getElementById('momoHolder').value=pd.accountHolderName||''; }
+        } else { document.getElementById('payoutType').value='momo'; togglePayout(); }
+        document.getElementById('payoutModal').classList.add('active');
+    }
     function closePayoutModal(){ document.getElementById('payoutModal').classList.remove('active'); }
+    async function savePayoutDetails(){
+        if(!currentUser || !myStore) return;
+        const btn=document.getElementById('savePayoutBtn'); btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Saving...';
+        const type=document.getElementById('payoutType').value;
+        let payoutData={type};
+        if(type==='momo'){
+            const phone=document.getElementById('momoPhone').value.trim(); const network=document.getElementById('momoNetwork').value; const name=document.getElementById('momoHolder').value.trim();
+            if(!phone||!name){ showToast('Fill MoMo number and account name.','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details'; return; }
+            payoutData={type:'momo',phoneNumber:phone,network,accountHolderName:name};
+        } else {
+            const bankName=document.getElementById('bankName').value; const accountNumber=document.getElementById('bankAccount').value.trim(); const name=document.getElementById('accountHolder').value.trim();
+            const bankCode=getBankCode(bankName);
+            if(!bankCode||!accountNumber||!name){ showToast('Fill bank, account number, and account name.','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details'; return; }
+            payoutData={type:'bank',bankName,bankCode,accountNumber,accountHolderName:name};
+        }
+        try{
+            let result=null;
+            for(let attempt=1; attempt<=2; attempt++){
+                let idToken=''; try{idToken=await currentUser.getIdToken(attempt>1);}catch(e){}
+                const res=await fetch(PAYSTACK_API_BASE + '/plaza-create-subaccount',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:currentUser.uid,email:currentUser.email||'',payoutData,username:myStore.storeName||'Kindady',idToken})});
+                result=await res.json().catch(()=>({}));
+                if(res.status===401 && attempt<2) continue;
+                if(!result.success){ showToast('Payout setup: '+(result.message||'failed'),'error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details'; return; }
+                break;
+            }
+            const subaccountCode=result.subaccountCode;
+            await db.collection('mall-sellers').doc(currentUser.uid).set({subaccountCode, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
+            await db.collection('users').doc(currentUser.uid).set({plazaSubaccountCode:subaccountCode, hasPlazaPayout:true, payoutDetails, commissionRate:10, feeBearer:'account'}, {merge:true});
+            try{ const prodSnap=await db.collection('mall-products').where('ownerId','==',currentUser.uid).get(); const batch=db.batch(); prodSnap.forEach(dc=>batch.update(dc.ref,{subaccountCode})); await batch.commit(); }catch(e){console.warn(e)}
+            myStore.subaccountCode=subaccountCode; userData=Object.assign({},userData||{},{payoutDetails}); renderPayout(); closePayoutModal(); showToast('Payout details updated.','success');
+        }catch(e){ console.error(e); showToast('Could not update payout.','error'); }
+        btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Save payout details';
+    }
 
     function buildCategorySelects() {
         const opts = PLAZA_CATEGORIES.map(c => `<option value="${c.key}">${c.label}</option>`).join('');

@@ -996,9 +996,9 @@ input, select, textarea { font-family: inherit; font-size: 0.95rem; }
 .foot-brand .fb-logo img { height: 44px; width: auto; max-width: 180px; object-fit: contain; background: var(--card); border-radius: 10px; padding: 4px 6px; }
 .foot-brand p { color: #a89dd6; font-size: 0.85rem; line-height: 1.65; margin: 0.75rem 0 0.85rem; max-width: 300px; }
 .foot-col h4 { color: #fff; font-size: 0.95rem; margin-bottom: 0.8rem; }
-.foot-col a { display: inline-flex; align-items:center; gap:.35rem; color: #cfc0ff; font-size: 0.88rem; padding: 0.25rem 0; transition: color 0.15s ease, transform 0.15s ease; white-space: nowrap; flex-wrap: nowrap; width:max-content; max-width:100%; }
+.foot-col a { display: inline-flex; align-items:center; gap:.35rem; color: var(--accent); font-size: 0.88rem; padding: 0.25rem 0; transition: color 0.15s ease, transform 0.15s ease; white-space: nowrap; flex-wrap: nowrap; width:max-content; max-width:100%; }
 .foot-col a i{flex:0 0 auto;}
-.foot-col a:hover { color: #ffffff; transform: translateX(2px); }
+.foot-col a:hover { color: #fff4cf; transform: translateX(2px); }
 .foot-copy { text-align: center; margin-top: 2.2rem; font-size: 0.78rem; color: #a89dd6; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 1.2rem; display:flex; flex-wrap:wrap; justify-content:center; gap:.2rem .35rem; }
 .foot-copy span{white-space:nowrap;}
 .foot-copy a { color: #fff; font-weight: 600; }

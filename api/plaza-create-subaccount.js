@@ -38,7 +38,8 @@ module.exports = async (req, res) => {
         try {
             decoded = await verifyToken(idToken);
         } catch (e) {
-            return res.status(401).json({ success: false, message: 'Authentication failed. Sign in again.' });
+            console.error('plaza-create-subaccount auth error:', e && e.message ? e.message : e);
+            return res.status(401).json({ success: false, message: 'Authentication failed. Sign in again.', detail: String(e && e.message || e).slice(0,120) });
         }
         if (!userId || decoded.uid !== userId) {
             return res.status(403).json({ success: false, message: 'Account mismatch. Sign in again.' });

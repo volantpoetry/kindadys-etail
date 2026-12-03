@@ -550,14 +550,23 @@
         document.getElementById('cartGrandTotal').textContent = formatGHS(total.total);
     }
 
+        function captureShippingValues(){
+        return {
+            name: (document.getElementById('shipName')||{}).value || (window.__shipping||{}).name || '',
+            phone: (document.getElementById('shipPhone')||{}).value || (window.__shipping||{}).phone || '',
+            region: (document.getElementById('shipRegion')||{}).value || (window.__shipping||{}).region || '',
+            city: (document.getElementById('shipCity')||{}).value || (window.__shipping||{}).city || '',
+            address: (document.getElementById('shipAddress')||{}).value || (window.__shipping||{}).address || ''
+        };
+    }
     function renderShipping() {
         const items = getCartItems();
         const hasDelivery = items.some(item => item.fulfillment === 'delivery');
         const body = document.getElementById('cartBody');
+        const prior = captureShippingValues();
         const existing = document.getElementById('shipSection');
         if (existing) existing.remove();
         if (!hasDelivery) return;
-
         const section = document.createElement('div');
         section.id = 'shipSection';
         section.className = 'ship-section';
@@ -570,11 +579,17 @@
                 <div class="form-field"><label>City / Town</label><input id="shipCity" placeholder="e.g. Kumasi" /></div>
             </div>
             <div class="form-field"><label>Delivery Address</label><textarea id="shipAddress" rows="2" placeholder="House number, street, landmark"></textarea></div>
+            <div id="shipError" style="display:none;color:#b42318;font-size:.84rem;margin-top:.35rem;"></div>
         `;
         body.appendChild(section);
+        if(prior.name) document.getElementById('shipName').value = prior.name;
+        if(prior.phone) document.getElementById('shipPhone').value = prior.phone;
+        if(prior.region) document.getElementById('shipRegion').value = prior.region;
+        if(prior.city) document.getElementById('shipCity').value = prior.city;
+        if(prior.address) document.getElementById('shipAddress').value = prior.address;
     }
 
-    async function refreshCartFromServer(items) {
+async function refreshCartFromServer(items) {
         const refreshed = [];
         const issues = [];
         for (const item of items) {

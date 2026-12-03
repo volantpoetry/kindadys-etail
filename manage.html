@@ -229,7 +229,7 @@
                 return;
             }
             myStore = storeSnap.data();
-            document.getElementById('dashName').textContent = myStore.storeName || 'Seller';
+            document.getElementById('dashName').textContent = 'Miss Dora';
             document.getElementById('storeLink').href = '/';
 
             const [prodSnap, ordSnap] = await Promise.all([
@@ -666,7 +666,7 @@
             myStore = { ...myStore, ...data };
             if (logoRemoved) delete myStore.logoUrl;
             if (bannerRemoved) delete myStore.bannerUrl;
-            document.getElementById('dashName').textContent = data.storeName;
+            document.getElementById('dashName').textContent = 'Miss Dora';
             pendingMImg = { logo: null, banner: null };
             renderManageBranding();
             showToast('Store updated ✓', 'success');
